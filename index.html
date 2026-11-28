@@ -2148,11 +2148,11 @@ function rvDash(lv){ return ({strong:' rvd1',probable:' rvd2',compiled:' rvd3',h
 function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   if(R.multi.length<2) return '';
   /* which family line each stream belongs to (same rule as the family-line bars) */
-  const LS=lineStarts(), st=new Set(Object.values(LS).filter(Boolean)), own={};
-  FAMS.forEach(f=>{ const s0=LS[f]; if(!s0||!P[s0]) return; const q=[s0], seen=new Set(); while(q.length){ const id=q.shift(); if(seen.has(id)||!P[id]) continue; seen.add(id); if(!own[id]) own[id]=f; (P[id].par||[]).forEach(x=>{ if(!(st.has(x)&&x!==s0)) q.push(x); }); } });
+  const LS=Object.assign(lineStarts(),{Clevenger:findP('Elizabeth Ann Clevenger',1845)}), st=new Set(Object.values(LS).filter(Boolean)), own={};
+  FAMS.concat(['Clevenger']).forEach(f=>{ const s0=LS[f]; if(!s0||!P[s0]) return; const q=[s0], seen=new Set(); while(q.length){ const id=q.shift(); if(seen.has(id)||!P[id]) continue; seen.add(id); if(!own[id]) own[id]=f; (P[id].par||[]).forEach(x=>{ if(!(st.has(x)&&x!==s0)) q.push(x); }); } });
   const lineOf=h=>{ const c={}; mem[h].forEach(id=>{ if(own[id]) c[own[id]]=(c[own[id]]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null; };
   /* columns: the family's own stream first, then each line's streams kept side by side */
-  const m0=R.multi.slice(), fo=['Brewer','Williams','Bowne','Layton','Newman','Cooper','Wolcott']; m0.forEach(h=>{ const f=lineOf(h); if(!fo.includes(f)) fo.push(f); });
+  const m0=R.multi.slice(), fo=['Brewer','Williams','Bowne','Layton','Newman','Cooper','Wolcott','Clevenger']; m0.forEach(h=>{ const f=lineOf(h); if(!fo.includes(f)) fo.push(f); });
   /* a later family with no line of its own (e.g. Lomell) that marries into one of the lines goes on the far left, beside where it joins */
   const rank=(h,d=0)=>{ const f=lineOf(h); if(f) return fo.indexOf(f); const mm=merges.find(m=>m.h===h&&!m.branch); if(RIVSOLO.has(h)&&mm&&lineOf(mm.to)) return fo.indexOf(lineOf(mm.to))+.5; /* a single-person stream sits beside the line she joins */ if(!mm||mm.to===h||d>6) return 99; if(lineOf(mm.to)) return -1; const r=rank(mm.to,d+1); return r<0?r-1:99; }; /* and a family that marries into one of those sits just beyond it */
   const multi=m0.map((h,i)=>[h,i]).sort((a,b)=>rank(a[0])-rank(b[0])||(a[0]===S[me]?-1:b[0]===S[me]?1:0)||a[1]-b[1]).map(x=>x[0]);
@@ -2168,7 +2168,7 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.c]);
   let bands='', g='', lab='', dots='';
   { let i=0; while(i<multi.length){ const f=lineOf(multi[i]); let j=i; while(j+1<multi.length&&lineOf(multi[j+1])===f) j++;
-      if(f){ const pd=i===j?42:22, x1=colX[multi[i]]-pd, x2=colX[multi[j]]+pd, hs=multi.slice(i,j+1), ye=Math.max(...hs.map(h=>yy(Y[mem[h][mem[h].length-1]])),...merges.filter(m=>hs.includes(m.to)).map(jy))+16, col=(FCOLS.find(x=>x[0]===f)||FCOLS[FCOLS.length-1])[1];
+      if(f){ const pd=i===j?42:22, x1=colX[multi[i]]-pd, x2=colX[multi[j]]+pd, hs=multi.slice(i,j+1), ye=Math.max(...hs.map(h=>yy(Y[mem[h][mem[h].length-1]])),...merges.filter(m=>hs.includes(m.to)).map(jy))+16, col=(FCOLS.find(x=>x[0]===f)||RVBANDC.find(x=>x[0]===f)||FCOLS[FCOLS.length-1])[1];
         bands+=`<rect x="${x1}" y="0" width="${x2-x1}" height="${ye}" rx="14" fill="${col}" opacity=".08"/>`;
         const wd=x2-x1, nm=f==='Bowne'?(wd>=150?'BOWNE · GROVER · STOUT':'BOWNE'):f.toUpperCase(), geo=LINEGEO[f]||'';
         const tight=nm.length*7.4>wd-4; lab+=`<text x="${(x1+x2)/2}" y="15" text-anchor="middle" class="rvband${tight?' rvband2':''}" fill="${col}">${esc(nm)}</text>`;
@@ -2235,8 +2235,9 @@ function riverPick(c,ev){ const R=riversData(), m=R.merges.find(x=>x.c===c)||{},
   setTimeout(()=>{ document.addEventListener('pointerdown',rvPopAway,true); window.addEventListener('scroll',rvPopClose,true); },0); }
 function lineStarts(){ const te=P[D.anchor], ma=(te.sp||[]).map(s=>s[0]).find(x=>P[x]&&/Wolcott/.test(P[x].n));
   return {Williams:D.anchor,Layton:findP('Elizabeth Layton',1805),Newman:findP('Catherine Louisa Newman',1840),Wolcott:ma,Bowne:findP('Catherine Bowne',1718),Cooper:findP('Mary Elizabeth Cooper',1813),Brewer:findP('Mary Brewer',1764)}; }
-const LINEGEO_S={Williams:'Howell',Layton:'Middletown',Newman:'Shark River',Wolcott:'Shrewsbury',Bowne:'Middletown',Cooper:'Howell',Brewer:'Blue Ball'};
-const LINEGEO={Williams:'Metedeconk · Southard (Bethel), Howell',Layton:'Middletown',Newman:'Shark River · Wreck Pond · Harmony',Wolcott:'Shrewsbury · Eatontown · Burnt Tavern',Bowne:'Middletown patentees',Cooper:'Howell & Middletown',Brewer:'Flatlands to Blue Ball (Adelphia)'};
+const RVBANDC=[['Clevenger','#7a5230']];
+const LINEGEO_S={Clevenger:'Burlington Co.',Williams:'Howell',Layton:'Middletown',Newman:'Shark River',Wolcott:'Shrewsbury',Bowne:'Middletown',Cooper:'Howell',Brewer:'Blue Ball'};
+const LINEGEO={Clevenger:'Mount Holly · Pemberton · Freehold',Williams:'Metedeconk · Southard (Bethel), Howell',Layton:'Middletown',Newman:'Shark River · Wreck Pond · Harmony',Wolcott:'Shrewsbury · Eatontown · Burnt Tavern',Bowne:'Middletown patentees',Cooper:'Howell & Middletown',Brewer:'Flatlands to Blue Ball (Adelphia)'};
 function rivCard(){ return (()=>{ const sv=riversSvg(); return sv?`<div class="card rivcard"><div class="skick">THE RIVERS OF THE FAMILY</div><div class="hmt">How every line became one</div><div class="tiny muted" style="margin:2px 0 8px">Each stream is a family line, from its earliest known ancestor down. Streams join where two families married. The line is solid where the link to the parent is documented, and its dashes open up as the proof weakens: nearly solid for strong, wider for probable and compiled, wider still for a hypothesis, and widely spaced where it is open or from the online tree only. Tap a name or a join, and scroll sideways to see every line. ${ME&&ME.you?'Drawn for your own line.':'Drawn down to the children of Thomas and Mary Williams; put yourself in the tree to see your own line.'}</div>${sv}</div>`:''; })(); }
 function vRivers(){ setTab('tree'); store('wfh-tree','rivers');
   app.innerHTML=topBar('The rivers of the family',true)+`<div class="wrap"><div class="chartbar">${treeSeg('rivers')}</div>${rivCard()||'<div class="card small">Not enough family lines to draw yet.</div>'}</div>`; rivKeep('rivers'); }

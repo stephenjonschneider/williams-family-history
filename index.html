@@ -2171,11 +2171,9 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
     const main=new Set(); for(let q=e;q&&S[q]===h;q=R.fa(q)) main.add(q);
     merges.forEach(m=>{ if(!m.branch||S[m.end]!==h||main.has(m.end)) return; const ch=[]; let q=m.end; while(q&&S[q]===h&&!main.has(q)){ ch.unshift(q); q=R.fa(q); }
       if(!q||!main.has(q)||!Y[q]||ch.some(x=>!Y[x])) return; ch.forEach(x=>OUT[x]=1); CH[m.end]={m,from:q,ch}; }); });
-  /* a wife whose first child went onto a spur joins the stem at the birth of her child who stays on it */
-  merges.forEach(m=>{ if(!OUT[m.c]||m.branch) return; const alt=(mem[m.to]||[]).find(id=>!OUT[id]&&R.mo(id)===m.end); if(alt) m.yc=alt; });
   const JY={}; { const by={}; merges.forEach(m=>{ if(colX[m.to]==null) return; (by[m.to]=by[m.to]||[]).push(m); });
-    Object.values(by).forEach(L=>{ L.sort((a,b)=>(Y[a.yc||a.c]||0)-(Y[b.yc||b.c]||0)); let last=-1e9; L.forEach(m=>{ let y=yy(Y[m.yc||m.c]); if(y-last<11) y=last+11; JY[m.c+'|'+m.h]=y; last=y; }); }); }
-  const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.yc||m.c]);
+    Object.values(by).forEach(L=>{ L.sort((a,b)=>(Y[a.c]||0)-(Y[b.c]||0)); let last=-1e9; L.forEach(m=>{ let y=yy(Y[m.c]); if(y-last<11) y=last+11; JY[m.c+'|'+m.h]=y; last=y; }); }); }
+  const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.c]);
   let bands='', g='', lab='', dots='';
   { let i=0; while(i<multi.length){ const f=lineOf(multi[i]); let j=i; while(j+1<multi.length&&lineOf(multi[j+1])===f) j++;
       if(f){ const pd=i===j?42:22, x1=colX[multi[i]]-pd, x2=colX[multi[j]]+pd, hs=multi.slice(i,j+1), ye=Math.max(...hs.map(h=>yy(Y[mem[h][mem[h].length-1]])),...merges.filter(m=>hs.includes(m.to)).map(jy))+16, col=(FCOLS.find(x=>x[0]===f)||RVBANDC.find(x=>x[0]===f)||FCOLS[FCOLS.length-1])[1];
@@ -2212,15 +2210,18 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   merges.forEach(m=>{ const xr=colX[m.to]; if(xr==null) return; const ym=jy(m), col=rivCol(P[m.h]);
     if(m.multi){ const x=colX[m.h], ye=yy(Y[m.end]), y1=Math.max(ye,ym-46); g+=`<path d="M${x} ${ye} L${x} ${y1} C${x} ${ym-8} ${xr} ${ym-22} ${xr} ${ym}" stroke="${col}" class="rvs${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; }
     else { const s=xr+18<W-6?18:-18; g+=`<path d="M${xr+s} ${ym-20} Q${xr+s} ${ym-4} ${xr} ${ym}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; soft.push([Math.min(xr,xr+s)-3,ym-21,Math.max(xr,xr+s)+3,ym]); }
-    dots+=`<circle cx="${xr}" cy="${ym}" r="${m.multi?6.5:4.5}" class="rvjoin" onclick="riverPick('${m.yc||m.c}',event)"/>`; (m.multi?boxes:soft).push([xr-7,ym-7,xr+7,ym+7]);
-    if(CH[m.end]&&colX[m.h]!=null){ const {from,ch}=CH[m.end], dd=m.end, xo=colX[m.h], xs=xo-15, yf=yy(Y[from]);
+    dots+=`<circle cx="${xr}" cy="${ym}" r="${m.multi?6.5:4.5}" class="rvjoin" onclick="riverPick('${m.c}',event)"/>`; (m.multi?boxes:soft).push([xr-7,ym-7,xr+7,ym+7]);
+    if(CH[m.end]&&colX[m.h]!=null){ const {from,ch}=CH[m.end], dd=m.end, xo=colX[m.h], xs=xo-15;
+      /* the spur leaves at the parents' marriage dot on the stem (where the mother's line joins), so the split is below the couple */
+      const um=merges.find(x=>!x.branch&&x.to===m.h&&x.end===R.mo(ch[0])), yf=um?jy(um):yy(Math.min(...[Y[ch[0]]].concat(mem[m.h].filter(i=>!OUT[i]&&R.fa(i)===from).map(i=>Y[i])).filter(Boolean)));
+      if(!um) dots+=`<circle cx="${xo}" cy="${yf}" r="4.5" class="rvjoin rvunk" onclick="riverPick('${ch[0]}',event)"/>`;
       const sp=(P[dd].sp||[]).find(z=>z[0]===m.f), yc=Y[m.c]; let my=sp&&yr(sp[1]); if(!my||(yc&&my>yc)||my<Y[dd]+14) my=yc?yc-1:Y[dd]+22;
-      const ye=Math.max(yy(my),yy(Y[dd])+12), y1=yy(Y[ch[0]]), yb=Math.min(y1,yf+26), cls=x=>`rvs rvthin${rvDash(strLnk(x,R.fa(x)).lv)}`;
-      /* first link: off the father's node and down to the first person on the spur; then each later link; the last runs on to the marriage */
-      g+=`<path d="M${xo} ${yf} C${xo} ${yf+(yb-yf)*.55} ${xs} ${yf+(yb-yf)*.45} ${xs} ${yb} L${xs} ${ch.length>1?y1:ye}" stroke="${col}" class="${cls(ch[0])}" fill="none"/>`;
-      for(let k=1;k<ch.length;k++){ const ya=yy(Y[ch[k-1]]); g+=`<line x1="${xs}" y1="${ya}" x2="${xs}" y2="${k<ch.length-1?yy(Y[ch[k]]):ye}" stroke="${col}" class="${cls(ch[k])}"/>`; }
-      /* a parent part-way down the spur: a small dot whose border is dashed by the strength of her or his own parent link */
-      ch.slice(0,-1).forEach(x=>{ const yv=yy(Y[x]); dots+=`<circle cx="${xs}" cy="${yv}" r="3.6" class="rvjoin" style="stroke-dasharray:${RVDOT[strLnk(x,R.fa(x)).lv]||'none'}" onclick="riverPick('${x}',event)"/>`; boxes.push([xs-6,yv-6,xs+6,yv+6]); });
+      const yb=yf+22, py=ch.map((x,k)=>k?Math.max(yy(Y[x]),yb+14*k):yb), ye=Math.max(yy(my),py[py.length-1]+14), cls=x=>`rvs rvthin${rvDash(strLnk(x,R.fa(x)).lv)}`;
+      /* off the marriage dot to the side (the first person's own link), then each later link, the last running on to her marriage */
+      g+=`<path d="M${xo} ${yf} C${xo} ${yf+12} ${xs} ${yf+10} ${xs} ${yb}${ch.length>1?'':` L${xs} ${ye}`}" stroke="${col}" class="${cls(ch[0])}" fill="none"/>`;
+      for(let k=1;k<ch.length;k++) g+=`<line x1="${xs}" y1="${py[k-1]}" x2="${xs}" y2="${k<ch.length-1?py[k]:ye}" stroke="${col}" class="${cls(ch[k])}"/>`;
+      /* a parent part-way down the spur: a small dot whose border is dashed by the strength of that person's own parent link */
+      ch.slice(0,-1).forEach((x,k)=>{ dots+=`<circle cx="${xs}" cy="${py[k]}" r="3.6" class="rvjoin" style="stroke-dasharray:${RVDOT[strLnk(x,R.fa(x)).lv]||'none'}" onclick="riverPick('${x}',event)"/>`; boxes.push([xs-6,py[k]-6,xs+6,py[k]+6]); });
       dots+=`<circle cx="${xs}" cy="${ye}" r="3.2" class="rvjoin" onclick="riverPick('${dd}',event)"/>`; lines.push([xs,yf,ye]); boxes.push([xs-6,ye-6,xs+6,ye+6]); soft.push([xs-3,yf,xo+3,yb]); }
     else if(m.branch&&colX[m.h]!=null){ const xo=colX[m.h], yo=yy(Y[m.end]), so=(Math.sign(xr-xo)||1)*18; g+=`<path d="M${xo} ${yo} Q${xo+so} ${yo+4} ${xo+so} ${yo+20}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; dots+=`<circle cx="${xo}" cy="${yo}" r="4.5" class="rvjoin" onclick="riverPick('${m.end}',event)"/>`; soft.push([Math.min(xo,xo+so)-3,yo,Math.max(xo,xo+so)+3,yo+21]); boxes.push([xo-7,yo-7,xo+7,yo+7]); } });
   /* where each stream begins, and where two streams meet (only with their G-tags; the rest are tapped) */

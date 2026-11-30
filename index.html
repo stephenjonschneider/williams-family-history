@@ -2162,7 +2162,7 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const ys=multi.map(h=>Y[mem[h][0]]).filter(Boolean);
   const top=Math.floor(Math.min(...ys)/10)*10-10, bot=(Y[me]||new Date().getFullYear()-30)+8, K=1.9, T=62, yy=y=>T+((y||top)-top)*K;
   /* a curl that carries a surname label needs room to its right, so the label can sit on the curl's nose */
-  const CX={}; merges.forEach(m=>{ if(m.multi||m.branch||!RVSURN[m.end]) return; const t=RVSURN[m.end]+(P[m.end].G?' G'+P[m.end].G:''), w=t.length*5.6+8; CX[m.to]=Math.max(CX[m.to]||0,Math.ceil(18+w/2+6-50)); });
+  const CX={}; merges.forEach(m=>{ if(m.multi||m.branch||!RVSURN[m.end]) return; const t=RVSURN[m.end]+(P[m.end].G?' G'+P[m.end].G:''), w=t.length*5.9+8; CX[m.to]=Math.max(CX[m.to]||0,Math.ceil(18+w/2+4+40-50)); /* and room for the next stream's own name beside it */ });
   const CW=50, X0=46, W=Math.max(680,X0+multi.length*CW+130+20*6+Object.values(CX).reduce((a,b)=>a+Math.max(0,b),0)), H=yy(bot)+70;
   const colX={}, nIn={}; multi.forEach(h=>{ const f=lineOf(h); nIn[f]=(nIn[f]||0)+1; });
   { let gap=0, prev; multi.forEach((h,i)=>{ const f=lineOf(h); if(i) gap+=Math.max(0,CX[multi[i-1]]||0); if(i&&f!==prev&&(nIn[f]===1||nIn[prev]===1)) gap+=20; if(i&&f===prev&&RVROOM.has(f)) gap+=26; prev=f; colX[h]=X0+i*CW+14+gap; }); } /* a single-stream family band is drawn a little wider, so labels beside it have room */
@@ -2189,12 +2189,12 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   /* label placement: never over another label, and where possible not across a stream */
   const boxes=[], lines=[], hit=b=>boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]), cross=b=>lines.some(([x,y1,y2])=>x>b[0]+1&&x<b[2]-1&&y2>b[1]&&y1<b[3])||soft.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]), soft=[];
   boxes.push([0,0,W,34]);
-  const tw=(t,fs)=>(t.replace(/\u200a/g,'').length*.5+(t.split('\u200a').length-1)*.12)*fs+6;
+  const tw=(t,fs)=>(t.replace(/\u200a/g,'').length*.54+(t.split('\u200a').length-1)*.12)*fs+6;
   const place=(x,y,texts,cls,click,pref,fs,side)=>{ for(const t of texts){ const w=tw(t,fs), h=fs+3, G=10;
       /* stream heads: above; joins: the side the joining stream comes in from first (even if it touches a stream), then the other side */
-      const groups=pref==='top'?[[[x-w/2,y-h-6],[x-w/2,y-2*h-6],...[4,8,12,16,20,24,28,32].flatMap(k=>[[x-w/2+k,y-h-6],[x-w/2-k,y-h-6]]),[x+8,y-h-4],[x-w-8,y-h-4],[x+9,y-h/2],[x-w-9,y-h/2]]]
+      const groups=pref==='top'?[[[x-w/2,y-h-6],...[4,8,12,16,20,24,28,32].flatMap(k=>[[x-w/2+k,y-h-6],[x-w/2-k,y-h-6]]),[x-w/2,y-2*h-6],[x+8,y-h-4],[x-w-8,y-h-4],[x+9,y-h/2],[x-w-9,y-h/2]]]
         :(()=>{ const Rt=[[x+G,y-h/2],[x+G,y+3],[x+G,y-h-3]], Lt=[[x-G-w,y-h/2],[x-G-w,y+3],[x-G-w,y-h-3]]; return side<0?[Lt,Rt]:[Rt,Lt]; })();
-      for(const C of groups) for(const pass of [0,1]) for(const [bx,by] of C){ const b=[bx,by,bx+w,by+h]; if(bx<2||bx+w>W-2||by<36||hit(b)||(pass===0&&cross(b))) continue; boxes.push(b); const lft=pref!=='top'&&bx+w<=x; /* left-hand labels end exactly at the gap, whatever their true width */ return lft?`<text x="${x-G}" y="${by+h-3.5}" text-anchor="end" class="${cls}" onclick="${click}">${esc(t)}</text>`:`<text x="${bx+3}" y="${by+h-3.5}" class="${cls}" onclick="${click}">${esc(t)}</text>`; } }
+      for(const C of groups) for(const pass of [0,1]) for(const [bx,by] of C){ const b=[bx,by,bx+w,by+h], bp=[bx-2,by-1,bx+w+2,by+h+1]; if(bx<2||bx+w>W-2||by<36||hit(bp)||(pass===0&&cross(b))) continue; boxes.push(bp); const lft=pref!=='top'&&bx+w<=x; /* left-hand labels end exactly at the gap, whatever their true width */ return lft?`<text x="${x-G}" y="${by+h-3.5}" text-anchor="end" class="${cls}" onclick="${click}">${esc(t)}</text>`:`<text x="${bx+3}" y="${by+h-3.5}" class="${cls}" onclick="${click}">${esc(t)}</text>`; } }
     return ''; };
   /* a daughter who married out of the middle of a stream is not drawn on the stem: she leaves her father's node as a short spur
      to the left, down to her marriage, so the stem shows only the line that carries the surname */
@@ -2233,9 +2233,9 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const gt=p=>p&&p.G?' G'+p.G:'', sn=p=>{ if(!p) return '?'; if(p.living) return 'Living'; const one=String(p.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/).length<2; const pm=String(p.n).match(/\(([A-Z][A-Za-z' -]+)\)/); return one?(pm?pm[1].trim():String(p.n).trim()):(surnC(surn(p))||rivName(p)); };
   /* stream heads: surname and G-tag, underlined; marriages: the incoming wife's maiden name and G-tag (the stream below carries the husband's name); unknown wives: the G-tag only */
   /* a wife who marries in with a documented maiden name: her surname, underlined, at the top of her curl */
-  merges.forEach(m=>{ if(m.multi||m.branch||!RVSURN[m.end]||colX[m.to]==null) return; const xr=colX[m.to], sd=xr+18<W-6?18:-18, nx=xr+sd, ny=jy(m)-20, t=RVSURN[m.end]+gt(P[m.end]), w=tw(t,11), h=14;
-    for(const [dx,dy] of [[0,0],[4,0],[-4,0],[8,0],[0,-6],[12,0],[-8,0],[0,-12],[16,0]]){ const bx=nx-w/2+dx, by=ny-h-3+dy, bb=[bx,by,bx+w,by+h]; if(bx<2||bx+w>W-2||by<36||hit(bb)) continue; boxes.push(bb); lab+=`<text x="${bx+3}" y="${by+h-3.5}" class="rvhead rvhd2" onclick="go(strHash('${m.end}'))">${esc(t)}</text>`; break; } });
   multi.forEach(h=>{ if(R.fork[h]) return; const x=colX[h], y=yy(Y[mem[h][0]]), p=mem[h][0]; lab+=place(x,y,[sn(P[h])+gt(P[p]),sn(P[h])],'rvhead',`go(strHash('${mem[h][0]}'))`,'top',12.5); });
+  merges.forEach(m=>{ if(m.multi||m.branch||!RVSURN[m.end]||colX[m.to]==null) return; const xr=colX[m.to], sd=xr+18<W-6?18:-18, nx=xr+sd, ny=jy(m)-20, t=RVSURN[m.end]+gt(P[m.end]), w=tw(t,11), h=14;
+    for(const [dx,dy] of [0,-4,-8,-12,-16,-20,-24,-28,-32,-36,-40].flatMap(dy=>[0,4,-4,8,-8,12,-12,16,-16,20,24].map(dx=>[dx,dy]))){ const bx=nx-w/2+dx, by=ny-h-3+dy, bb=[bx,by,bx+w,by+h], pad=[bx-3,by-3,bx+w+3,by+h+3]; if(bx<2||bx+w>W-2||by<36||hit(pad)) continue; boxes.push(pad); lab+=`<text x="${bx+3}" y="${by+h-3.5}" class="rvhead rvhd2" onclick="go(strHash('${m.end}'))">${esc(t)}</text>`; break; } });
   merges.filter(m=>(m.multi||(P[m.end]&&P[m.end].G&&P[m.end].G<=5))&&colX[m.to]!=null&&!(RIVSOLO.has(m.h)&&mem[m.h].length===1)).sort((a,b)=>(Y[b.c]||0)-(Y[a.c]||0)).forEach(m=>{ /* recent single-name marriages (G5 and later) are labelled too */ const f=m.f?P[m.f]:null, e=P[m.end];
     lab+=place(colX[m.to],jy(m),(()=>{ let we=sn(e); if(f&&we===sn(f)){ const tk=String(e.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/); we=tk.length>=3?tk[tk.length-2]:tk[0]; } /* a wife listed under her married name: her maiden name if given, else her first name */
       return [`${we}${gt(e)||gt(f)}`]; })(),'rvlab',`riverPick('${m.c}',event)`,null,11.5,Math.sign((colX[m.h]??colX[m.to])-colX[m.to])||1); });

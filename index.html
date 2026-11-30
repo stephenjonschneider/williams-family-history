@@ -2145,6 +2145,7 @@ function riversData(){ const me=viewer()?ME.you:(P.wkids?'wkids':refId()), key=m
   order.forEach(id=>{ const m=mo(id); if(!m||S[m]===S[id]||merges.some(x=>x.c===id)) return; const h=S[m]; if(!multi.includes(h)) return; merges.push({h,end:m,c:id,f:fa(id),to:S[id],multi:false,branch:true}); });
   return RIVC={me,key,S,Y,mem,heads,multi,merges,fa,mo,fork}; }
 /* the dashes open up as the proof weakens: documented solid, strong nearly solid, open widely spaced */
+const RVDOT={strong:'3.2 1',probable:'2.2 1.6',compiled:'2 2',hypothesis:'1.4 2.2',open:'1 2.6',tree:'1 2.6',rejected:'.8 3'};
 function rvDash(lv){ return ({strong:' rvd1',probable:' rvd2',compiled:' rvd3',hypothesis:' rvd4',open:' rvd5',tree:' rvd5',rejected:' rvd6'})[lv]||''; }
 function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   if(R.multi.length<2) return '';
@@ -2165,9 +2166,16 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   { let gap=0, prev; multi.forEach((h,i)=>{ const f=lineOf(h); if(i&&f!==prev&&(nIn[f]===1||nIn[prev]===1)) gap+=20; if(i&&f===prev&&RVROOM.has(f)) gap+=26; prev=f; colX[h]=X0+i*CW+14+gap; }); } /* a single-stream family band is drawn a little wider, so labels beside it have room */
   const weak=new Set(['compiled','hypothesis','open','tree','rejected']); /* a visitor's own entries for themselves and their parents are drawn solid */
   /* joins on the same stream that would sit on top of each other are eased apart a little */
+  const OUT={}, CH={};
+  multi.forEach(h=>{ const L=mem[h], mm=merges.find(m=>m.h===h&&!m.branch); let e=h===S[me]?me:(mm?mm.end:L[L.length-1]); if(S[e]!==h) e=L[L.length-1];
+    const main=new Set(); for(let q=e;q&&S[q]===h;q=R.fa(q)) main.add(q);
+    merges.forEach(m=>{ if(!m.branch||S[m.end]!==h||main.has(m.end)) return; const ch=[]; let q=m.end; while(q&&S[q]===h&&!main.has(q)){ ch.unshift(q); q=R.fa(q); }
+      if(!q||!main.has(q)||!Y[q]||ch.some(x=>!Y[x])) return; ch.forEach(x=>OUT[x]=1); CH[m.end]={m,from:q,ch}; }); });
+  /* a wife whose first child went onto a spur joins the stem at the birth of her child who stays on it */
+  merges.forEach(m=>{ if(!OUT[m.c]||m.branch) return; const alt=(mem[m.to]||[]).find(id=>!OUT[id]&&R.mo(id)===m.end); if(alt) m.yc=alt; });
   const JY={}; { const by={}; merges.forEach(m=>{ if(colX[m.to]==null) return; (by[m.to]=by[m.to]||[]).push(m); });
-    Object.values(by).forEach(L=>{ L.sort((a,b)=>(Y[a.c]||0)-(Y[b.c]||0)); let last=-1e9; L.forEach(m=>{ let y=yy(Y[m.c]); if(y-last<11) y=last+11; JY[m.c+'|'+m.h]=y; last=y; }); }); }
-  const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.c]);
+    Object.values(by).forEach(L=>{ L.sort((a,b)=>(Y[a.yc||a.c]||0)-(Y[b.yc||b.c]||0)); let last=-1e9; L.forEach(m=>{ let y=yy(Y[m.yc||m.c]); if(y-last<11) y=last+11; JY[m.c+'|'+m.h]=y; last=y; }); }); }
+  const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.yc||m.c]);
   let bands='', g='', lab='', dots='';
   { let i=0; while(i<multi.length){ const f=lineOf(multi[i]); let j=i; while(j+1<multi.length&&lineOf(multi[j+1])===f) j++;
       if(f){ const pd=i===j?42:22, x1=colX[multi[i]]-pd, x2=colX[multi[j]]+pd, hs=multi.slice(i,j+1), ye=Math.max(...hs.map(h=>yy(Y[mem[h][mem[h].length-1]])),...merges.filter(m=>hs.includes(m.to)).map(jy))+16, col=(FCOLS.find(x=>x[0]===f)||RVBANDC.find(x=>x[0]===f)||FCOLS[FCOLS.length-1])[1];
@@ -2188,7 +2196,10 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
         :(()=>{ const Rt=[[x+G,y-h/2],[x+G,y+3],[x+G,y-h-3]], Lt=[[x-G-w,y-h/2],[x-G-w,y+3],[x-G-w,y-h-3]]; return side<0?[Lt,Rt]:[Rt,Lt]; })();
       for(const C of groups) for(const pass of [0,1]) for(const [bx,by] of C){ const b=[bx,by,bx+w,by+h]; if(bx<2||bx+w>W-2||by<36||hit(b)||(pass===0&&cross(b))) continue; boxes.push(b); const lft=pref!=='top'&&bx+w<=x; /* left-hand labels end exactly at the gap, whatever their true width */ return lft?`<text x="${x-G}" y="${by+h-3.5}" text-anchor="end" class="${cls}" onclick="${click}">${esc(t)}</text>`:`<text x="${bx+3}" y="${by+h-3.5}" class="${cls}" onclick="${click}">${esc(t)}</text>`; } }
     return ''; };
-  multi.forEach(h=>{ const L=mem[h], x=colX[h], col=rivCol(P[h]); let d='';
+  /* a daughter who married out of the middle of a stream is not drawn on the stem: she leaves her father's node as a short spur
+     to the left, down to her marriage, so the stem shows only the line that carries the surname */
+  const ML=h=>mem[h].filter(id=>!OUT[id]);
+  multi.forEach(h=>{ const L=ML(h), x=colX[h], col=rivCol(P[h]); let d='';
     for(let i=1;i<L.length;i++){ const a=L[i-1], b=L[i], lv=strLnk(b,a).lv; d+=`<line x1="${x}" y1="${yy(Y[a])}" x2="${x}" y2="${yy(Y[b])}" stroke="${col}" class="rvs${rvDash(lv)}"/>`; }
     const yEnd=h===S[me]?yy(bot):(()=>{ const mm=merges.find(m=>m.h===h); return mm?Math.max(yy(Y[L[L.length-1]]),jy(mm)-46):yy(Y[L[L.length-1]]); })(); /* where the stream leaves its column to curve away */
     if(h===S[me]) d+=`<line x1="${x}" y1="${yy(Y[L[L.length-1]])}" x2="${x}" y2="${yy(bot)}" stroke="${col}" class="rvs"/>`;
@@ -2201,8 +2212,17 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   merges.forEach(m=>{ const xr=colX[m.to]; if(xr==null) return; const ym=jy(m), col=rivCol(P[m.h]);
     if(m.multi){ const x=colX[m.h], ye=yy(Y[m.end]), y1=Math.max(ye,ym-46); g+=`<path d="M${x} ${ye} L${x} ${y1} C${x} ${ym-8} ${xr} ${ym-22} ${xr} ${ym}" stroke="${col}" class="rvs${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; }
     else { const s=xr+18<W-6?18:-18; g+=`<path d="M${xr+s} ${ym-20} Q${xr+s} ${ym-4} ${xr} ${ym}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; soft.push([Math.min(xr,xr+s)-3,ym-21,Math.max(xr,xr+s)+3,ym]); }
-    dots+=`<circle cx="${xr}" cy="${ym}" r="${m.multi?6.5:4.5}" class="rvjoin" onclick="riverPick('${m.c}',event)"/>`; (m.multi?boxes:soft).push([xr-7,ym-7,xr+7,ym+7]);
-    if(m.branch&&colX[m.h]!=null){ const xo=colX[m.h], yo=yy(Y[m.end]), so=(Math.sign(xr-xo)||1)*18; g+=`<path d="M${xo} ${yo} Q${xo+so} ${yo+4} ${xo+so} ${yo+20}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; dots+=`<circle cx="${xo}" cy="${yo}" r="4.5" class="rvjoin" onclick="riverPick('${m.end}',event)"/>`; soft.push([Math.min(xo,xo+so)-3,yo,Math.max(xo,xo+so)+3,yo+21]); boxes.push([xo-7,yo-7,xo+7,yo+7]); } });
+    dots+=`<circle cx="${xr}" cy="${ym}" r="${m.multi?6.5:4.5}" class="rvjoin" onclick="riverPick('${m.yc||m.c}',event)"/>`; (m.multi?boxes:soft).push([xr-7,ym-7,xr+7,ym+7]);
+    if(CH[m.end]&&colX[m.h]!=null){ const {from,ch}=CH[m.end], dd=m.end, xo=colX[m.h], xs=xo-15, yf=yy(Y[from]);
+      const sp=(P[dd].sp||[]).find(z=>z[0]===m.f), yc=Y[m.c]; let my=sp&&yr(sp[1]); if(!my||(yc&&my>yc)||my<Y[dd]+14) my=yc?yc-1:Y[dd]+22;
+      const ye=Math.max(yy(my),yy(Y[dd])+12), y1=yy(Y[ch[0]]), yb=Math.min(y1,yf+26), cls=x=>`rvs rvthin${rvDash(strLnk(x,R.fa(x)).lv)}`;
+      /* first link: off the father's node and down to the first person on the spur; then each later link; the last runs on to the marriage */
+      g+=`<path d="M${xo} ${yf} C${xo} ${yf+(yb-yf)*.55} ${xs} ${yf+(yb-yf)*.45} ${xs} ${yb} L${xs} ${ch.length>1?y1:ye}" stroke="${col}" class="${cls(ch[0])}" fill="none"/>`;
+      for(let k=1;k<ch.length;k++){ const ya=yy(Y[ch[k-1]]); g+=`<line x1="${xs}" y1="${ya}" x2="${xs}" y2="${k<ch.length-1?yy(Y[ch[k]]):ye}" stroke="${col}" class="${cls(ch[k])}"/>`; }
+      /* a parent part-way down the spur: a small dot whose border is dashed by the strength of her or his own parent link */
+      ch.slice(0,-1).forEach(x=>{ const yv=yy(Y[x]); dots+=`<circle cx="${xs}" cy="${yv}" r="3.6" class="rvjoin" style="stroke-dasharray:${RVDOT[strLnk(x,R.fa(x)).lv]||'none'}" onclick="riverPick('${x}',event)"/>`; boxes.push([xs-6,yv-6,xs+6,yv+6]); });
+      dots+=`<circle cx="${xs}" cy="${ye}" r="3.2" class="rvjoin" onclick="riverPick('${dd}',event)"/>`; lines.push([xs,yf,ye]); boxes.push([xs-6,ye-6,xs+6,ye+6]); soft.push([xs-3,yf,xo+3,yb]); }
+    else if(m.branch&&colX[m.h]!=null){ const xo=colX[m.h], yo=yy(Y[m.end]), so=(Math.sign(xr-xo)||1)*18; g+=`<path d="M${xo} ${yo} Q${xo+so} ${yo+4} ${xo+so} ${yo+20}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; dots+=`<circle cx="${xo}" cy="${yo}" r="4.5" class="rvjoin" onclick="riverPick('${m.end}',event)"/>`; soft.push([Math.min(xo,xo+so)-3,yo,Math.max(xo,xo+so)+3,yo+21]); boxes.push([xo-7,yo-7,xo+7,yo+7]); } });
   /* where each stream begins, and where two streams meet (only with their G-tags; the rest are tapped) */
   const gt=p=>p&&p.G?' G'+p.G:'', sn=p=>{ if(!p) return '?'; if(p.living) return 'Living'; const one=String(p.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/).length<2; const pm=String(p.n).match(/\(([A-Z][A-Za-z' -]+)\)/); return one?(pm?pm[1].trim():String(p.n).trim()):(surnC(surn(p))||rivName(p)); };
   /* stream heads: surname and G-tag, underlined; marriages: the incoming wife's maiden name and G-tag (the stream below carries the husband's name); unknown wives: the G-tag only */
@@ -2210,7 +2230,7 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   merges.filter(m=>(m.multi||(P[m.end]&&P[m.end].G&&P[m.end].G<=5))&&colX[m.to]!=null&&!(RIVSOLO.has(m.h)&&mem[m.h].length===1)).sort((a,b)=>(Y[b.c]||0)-(Y[a.c]||0)).forEach(m=>{ /* recent single-name marriages (G5 and later) are labelled too */ const f=m.f?P[m.f]:null, e=P[m.end];
     lab+=place(colX[m.to],jy(m),(()=>{ let we=sn(e); if(f&&we===sn(f)){ const tk=String(e.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/); we=tk.length>=3?tk[tk.length-2]:tk[0]; } /* a wife listed under her married name: her maiden name if given, else her first name */
       return [`${we}${gt(e)||gt(f)}`]; })(),'rvlab',`riverPick('${m.c}',event)`,null,11.5,Math.sign((colX[m.h]??colX[m.to])-colX[m.to])||1); });
-  multi.forEach(h=>{ const L=mem[h], x=colX[h]; L.slice(1).forEach((id,i)=>{ if(merges.some(m=>m.to===h&&m.c===id)||R.mo(id)||P[id].virt||merges.some(m=>m.branch&&m.end===id)) return; const f=P[L[i]]; if(f&&f.G) lab+=place(x,yy(Y[id]),[`G${f.G}`],'rvlab rvlabu',`riverPick('${id}',event)`,null,11,1); }); });
+  multi.forEach(h=>{ const L=ML(h), x=colX[h]; L.slice(1).forEach((id,i)=>{ if(merges.some(m=>m.to===h&&m.c===id)||R.mo(id)||P[id].virt||merges.some(m=>m.branch&&m.end===id)) return; const f=P[L[i]]; if(f&&f.G) lab+=place(x,yy(Y[id]),[`G${f.G}`],'rvlab rvlabu',`riverPick('${id}',event)`,null,11,1); }); });
   const you=ME&&ME.you&&P[ME.you], xm=colX[S[me]];
   lab+=`<g onclick="go('p-${P[me].group?D.anchor:me}')" style="cursor:pointer"><rect x="${Math.max(4,xm-(P[me].group?86:52))}" y="${yy(bot)+6}" width="${P[me].group?172:104}" height="26" rx="13" class="rvyou"/><text x="${Math.max(4,xm-(P[me].group?86:52))+(P[me].group?86:52)}" y="${yy(bot)+23}" text-anchor="middle" class="rvyout">${you?'You':P[me].group?'The Williams children':'The compiler'}</text></g>`;
   /* the key, lower left */
@@ -2238,7 +2258,7 @@ function riverPick(c,ev){ const R=riversData(), m=R.merges.find(x=>x.c===c)||{},
   const el=document.createElement('div'); el.id='rvpop'; el.className='rvpop'; document.body.appendChild(el);
   const nm=id=>id&&P[id]?`<a onclick="go('p-${id}')">${esc(P[id].living?'Living':P[id].n)}</a>${P[id].G?` <span class="gtag">G${P[id].G}</span>`:''}`:'unknown';
   const yb=yr(P[c].b);
-  el.innerHTML=!mo?`<div class="small"><b>${nm(f)}</b> &nbsp;×&nbsp; <i>wife not yet known</i></div><div class="tiny muted" style="margin-top:3px">Their child ${nm(c)}${yr(P[c].b)&&!P[c].living?` (born ${yr(P[c].b)})`:''} carries the line on. The records do not yet name the mother.</div>`:`<div class="small"><b>${nm(mo)}</b> &nbsp;×&nbsp; <b>${nm(f)}</b></div><div class="tiny muted" style="margin-top:3px">${(()=>{ const a=surnC(surn(P[m.h||mo]||{}))||'', b=surnC(surn(P[m.to||f]||{}))||''; return a&&b&&a!==b&&(R.mem[m.h]||[]).length>1?`Here the ${esc(a)} line joins the ${esc(b)} line`:`Here ${esc(rivName(P[mo]))} married into the ${esc(b)} line`; })()}, through their child ${nm(c)}${yb&&!P[c].living?` (born ${yb})`:''}.${m.branch?` Her own family, the ${esc(surnC(surn(P[mo]))||'')} line, is drawn as its own stream elsewhere on the chart; she is shown here as a short branch so no long line crosses the chart.`:''}</div>`;
+  el.innerHTML=!mo?`<div class="small"><b>${nm(f)}</b> &nbsp;×&nbsp; <i>wife not yet known</i></div><div class="tiny muted" style="margin-top:3px">Their child ${nm(c)}${yr(P[c].b)&&!P[c].living?` (born ${yr(P[c].b)})`:''} carries the line on. The records do not yet name the mother.</div>`:`<div class="small"><b>${nm(mo)}</b> &nbsp;×&nbsp; <b>${nm(f)}</b></div><div class="tiny muted" style="margin-top:3px">${(()=>{ const a=surnC(surn(P[m.h||mo]||{}))||'', b=surnC(surn(P[m.to||f]||{}))||''; return a&&b&&a!==b&&(R.mem[m.h]||[]).length>1?`Here the ${esc(a)} line joins the ${esc(b)} line`:`Here ${esc(rivName(P[mo]))} married into the ${esc(b)} line`; })()}, through their child ${nm(c)}${yb&&!P[c].living?` (born ${yb})`:''}.${m.branch?` Her own family, the ${esc(surnC(surn(P[mo]))||'')} line, is drawn as its own stream elsewhere on the chart; on her own family's stream she leaves her father as a short branch that ends at her marriage, so no long line crosses the chart.`:''}</div>`;
   /* a daughter leaving her stream (the down-sweep): who she married, and the child who carries the other line */
   const bo=R.merges.find(x=>x.branch&&x.end===c);
   if(bo){ const hb=R.fa(bo.c)||bo.c, ln=surnC(surn(P[bo.to]||{}))||''; el.innerHTML=`<div class="small"><b>${nm(c)}</b> &nbsp;×&nbsp; <b>${nm(hb)}</b></div><div class="tiny muted" style="margin-top:3px">Here ${esc(rivName(P[c]))} left the ${esc(surnC(surn(P[c]))||'')} line to marry into the ${esc(ln)} line, through their child ${nm(bo.c)}${yr(P[bo.c].b)&&!P[bo.c].living?` (born ${yr(P[bo.c].b)})`:''}.</div>`; }

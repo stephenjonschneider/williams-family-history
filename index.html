@@ -2176,7 +2176,7 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const JY={}; { const by={}; merges.forEach(m=>{ if(colX[m.to]==null) return; (by[m.to]=by[m.to]||[]).push(m); });
     Object.values(by).forEach(L=>{ L.sort((a,b)=>(Y[a.c]||0)-(Y[b.c]||0)); let last=-1e9; L.forEach(m=>{ let y=yy(Y[m.c]); if(y-last<11) y=last+11; JY[m.c+'|'+m.h]=y; last=y; }); }); }
   const jy=m=>JY[m.c+'|'+m.h]??yy(Y[m.c]);
-  let bands='', g='', lab='', dots='';
+  let bands='', g='', lab='', dots=''; const PTS=[];   /* sampled points of the long join curves, so the key can sit just below whatever is drawn above it */
   { let i=0; while(i<multi.length){ const f=lineOf(multi[i]); let j=i; while(j+1<multi.length&&lineOf(multi[j+1])===f) j++;
       if(f){ const pd=i===j?42:22, x1=colX[multi[i]]-pd, x2=colX[multi[j]]+pd, hs=multi.slice(i,j+1), ye=Math.max(...hs.map(h=>yy(Y[mem[h][mem[h].length-1]])),...merges.filter(m=>hs.includes(m.to)).map(jy))+16, col=(FCOLS.find(x=>x[0]===f)||RVBANDC.find(x=>x[0]===f)||FCOLS[FCOLS.length-1])[1];
         bands+=`<rect x="${x1}" y="0" width="${x2-x1}" height="${ye}" rx="14" fill="${col}" opacity=".08"/>`;
@@ -2213,7 +2213,7 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
     L.slice(1).forEach(id=>{ if(merges.some(m=>m.to===h&&m.c===id)||R.mo(id)||P[id].virt||merges.some(m=>m.branch&&m.end===id)) return; const yv=yy(Y[id]); dots+=`<circle cx="${x}" cy="${yv}" r="4.5" class="rvjoin rvunk" onclick="riverPick('${id}',event)"/>`; boxes.push([x-7,yv-7,x+7,yv+7]); });
     boxes.push([x-5,yy(Y[L[0]])-5,x+5,yy(Y[L[0]])+5]); });
   merges.forEach(m=>{ const xr=colX[m.to]; if(xr==null) return; const ym=jy(m), col=rivCol(P[m.h]);
-    if(m.multi){ const x=colX[m.h], ye=yy(Y[m.end]), y1=Math.max(ye,ym-46); g+=`<path d="M${x} ${ye} L${x} ${y1} C${x} ${ym-8} ${xr} ${ym-22} ${xr} ${ym}" stroke="${col}" class="rvs${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; }
+    if(m.multi){ const x=colX[m.h], ye=yy(Y[m.end]), y1=Math.max(ye,ym-46); for(let t=0;t<=1;t+=.04){ const u=1-t; PTS.push([u*u*u*x+3*u*u*t*x+3*u*t*t*xr+t*t*t*xr, u*u*u*y1+3*u*u*t*(ym-8)+3*u*t*t*(ym-22)+t*t*t*ym]); } g+=`<path d="M${x} ${ye} L${x} ${y1} C${x} ${ym-8} ${xr} ${ym-22} ${xr} ${ym}" stroke="${col}" class="rvs${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; }
     else { const s=xr+18<W-6?18:-18; g+=`<path d="M${xr+s} ${ym-20} Q${xr+s} ${ym-4} ${xr} ${ym}" stroke="${col}" class="rvs rvthin${rvDash(strLnk(m.c,m.end).lv)}" fill="none"/>`; soft.push([Math.min(xr,xr+s)-3,ym-21,Math.max(xr,xr+s)+3,ym]); }
     dots+=`<circle cx="${xr}" cy="${ym}" r="${m.multi?6.5:4.5}" class="rvjoin" onclick="riverPick('${m.c}',event)"/>`; (m.multi?boxes:soft).push([xr-7,ym-7,xr+7,ym+7]);
     if(CH[m.end]&&colX[m.h]!=null){ const {from,ch}=CH[m.end], dd=m.end, xo=colX[m.h], xs=xo-15;
@@ -2243,13 +2243,17 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const you=ME&&ME.you&&P[ME.you], xm=colX[S[me]];
   lab+=`<g onclick="go('p-${P[me].group?D.anchor:me}')" style="cursor:pointer"><rect x="${Math.max(4,xm-(P[me].group?86:52))}" y="${yy(bot)+6}" width="${P[me].group?172:104}" height="26" rx="13" class="rvyou"/><text x="${Math.max(4,xm-(P[me].group?86:52))+(P[me].group?86:52)}" y="${yy(bot)+23}" text-anchor="middle" class="rvyout">${you?'You':P[me].group?'The Williams children':'The compiler'}</text></g>`;
   /* the key, lower left */
-  const KX=14, KY=H+8, kc='#7a6f5e', kr=(i,sym,txt)=>{ const y=KY+20+(i%4)*17, x=KX+8+(i<4?0:200); return `<g transform="translate(${x},${y})">${sym}<text x="40" y="4" class="rvkey">${txt}</text></g>`; };
+  /* the key: one column to the left of the name pill at the foot of the main stream when there is room, otherwise two columns below */
+  /* the key, lower left: below the lowest thing drawn across its width, at half the old gap */
+  const KH=4*17+18, KX=14, KR=KX+470+10, inK=(a,b)=>b>=KX-10&&a<=KR;
+  const yLow=Math.max(0,...lines.filter(([x])=>inK(x,x)).map(l=>l[2]),...boxes.filter(q=>q[3]<H+8&&inK(q[0],q[2])).map(q=>q[3]),...PTS.filter(([x])=>inK(x,x)).map(p=>p[1]),inK(Math.max(4,xm-(P[me].group?86:52)),Math.max(4,xm-(P[me].group?86:52))+(P[me].group?172:104))?yy(bot)+32:0);
+  const KY=Math.round(yLow+Math.max(14,(H+8-yLow)/2)), kc='#7a6f5e', kr=(i,sym,txt)=>{ const y=KY+20+(i%4)*17, x=KX+8+(i<4?0:200); return `<g transform="translate(${x},${y})">${sym}<text x="40" y="4" class="rvkey">${txt}</text></g>`; };
   const ks=[[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs"/>`,'documented'],[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd1"/>`,'strong'],
     [`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd2"/>`,'probable · compiled'],[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd5"/>`,'hypothesis · open · tree only'],
     [`<path d="M26 -10 Q26 -1 14 2" stroke="${kc}" class="rvs rvthin" fill="none"/><circle cx="14" cy="2" r="4" class="rvjoin"/>`,'a wife marries in'],
     [`<path d="M20 -4 C20 1 12 0 12 4 L12 8" stroke="${kc}" class="rvs rvthin" fill="none"/><circle cx="20" cy="-4" r="3.2" class="rvjoin"/><circle cx="12" cy="8" r="2.4" class="rvjoin"/>`,'a daughter marries out'],
     [`<circle cx="14" cy="0" r="4.5" class="rvjoin rvunk"/>`,'wife not yet known'],[`<text x="0" y="4" class="rvkey" style="text-decoration:underline;font-weight:600">Name</text>`,'top of a stream (tap: strength)']];
-  const key=`<g><rect x="${KX}" y="${KY}" width="470" height="${4*17+18}" rx="8" fill="#fbf7ee" stroke="#e3d9c3"/>${ks.map((k,i)=>kr(i,k[0],k[1])).join('')}</g>`, H2=H+4*17+34;
+  const key=`<g><rect x="${KX}" y="${KY}" width="470" height="${KH}" rx="8" fill="#fbf7ee" stroke="#e3d9c3"/>${ks.map((k,i)=>kr(i,k[0],k[1])).join('')}</g>`, H2=Math.max(yy(bot)+42,KY+KH+10);
   return `<div class="rivwrap"><svg class="rv" width="${W}" height="${H2}" viewBox="0 0 ${W} ${H2}">${bands}${g}${dots}${lab}${key}</svg></div>`; }
 function rvPopClose(){ const o=document.getElementById('rvpop'); if(o) o.remove(); document.removeEventListener('pointerdown',rvPopAway,true); window.removeEventListener('scroll',rvPopClose,true); }
 function rvPopAway(e){ /* handled by the app-wide tap-to-dismiss below */ }

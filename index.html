@@ -2213,7 +2213,10 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
   const bandExt=f=>{ if(!f||nIn[f]!==1) return 0; const w=Math.max(f.length*7.4,(LINEGEO_S[f]||'').length*5.2+6); return Math.max(0,Math.ceil(w/2+4-42)); };
   { const IN={}, NN={}; multi.forEach((h,i)=>{ const f=lineOf(h), nx=multi[i+1]; if(nx&&lineOf(nx)===f){ if(!CXN[h]) IN[f]=(IN[f]||0)+Math.max(0,CX[h]||0); NN[f]=(NN[f]||0)+1; } });
   /* the room a family's labelled curls need between its streams is shared evenly, so the streams stay centred in their band */
-  let gap=0, prev; multi.forEach((h,i)=>{ const f=lineOf(h), pf=i?lineOf(multi[i-1]):null; if(i) gap+=pf===f?(IN[f]||0)/(NN[f]||1)+(CXN[multi[i-1]]?Math.max(0,CX[multi[i-1]]||0):0):Math.max(0,CX[multi[i-1]]||0); if(i&&f!==prev&&(nIn[f]===1||nIn[prev]===1)) gap+=20; if(i&&f!==prev) gap+=bandExt(prev)+bandExt(f); if(i&&f===prev&&RVROOM.has(f)) gap+=26; if(i&&RVROOMH.has(h)) gap+=64; prev=f; colX[h]=X0+i*CW+14+gap; }); } /* a single-stream family band is drawn a little wider, so labels beside it have room */
+  let gap=0, prev; multi.forEach((h,i)=>{ const f=lineOf(h), pf=i?lineOf(multi[i-1]):null; if(i) gap+=pf===f?(IN[f]||0)/(NN[f]||1)+(CXN[multi[i-1]]?Math.max(0,CX[multi[i-1]]||0):0):Math.max(0,CX[multi[i-1]]||0); if(i&&f!==prev&&(nIn[f]===1||nIn[prev]===1)) gap+=20; if(i&&f!==prev) gap+=bandExt(prev)+bandExt(f); if(i&&f===prev&&RVROOM.has(f)) gap+=26; if(i&&RVROOMH.has(h)) gap+=64;
+    /* two stream names at about the same height sit side by side, each over its own dot: leave room for both */
+    if(i){ const ph=multi[i-1], y1=yy(Y[mem[ph][0]]), y2=yy(Y[mem[h][0]]); if(Math.abs(y1-y2)<20){ const hw=x=>(surnC(surn(P[x]))+' G'+(P[mem[x][0]].G||'')).length*0.54*12.5+6, need=(hw(ph)+hw(h))/2+8, have=X0+i*CW+14+gap-colX[ph]; if(have<need) gap+=Math.ceil(need-have); } }
+    prev=f; colX[h]=X0+i*CW+14+gap; }); } /* a single-stream family band is drawn a little wider, so labels beside it have room */
   const weak=new Set(['compiled','hypothesis','open','tree','rejected']); /* a visitor's own entries for themselves and their parents are drawn solid */
   /* joins on the same stream that would sit on top of each other are eased apart a little */
   const OUT={}, CH={};

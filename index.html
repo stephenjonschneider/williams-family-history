@@ -1666,7 +1666,7 @@ function slInit(){ if(SLINES.length) return; const OK=new Set(['proved','documen
   /* the fan's colours follow the same lines: a line without a set colour takes the next one from the road palette */
   const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,RXPAL[(i++*7)%RXPAL.length]]); }); FANCOLS.push(other); FCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); FANCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); RVBANDC.forEach(x=>x[1]=ABSC[x[0]]||x[1]); }
 /* a line's surname as a pattern, where its spellings differ (Van Pelt, VanPelt) */
-const SRE={VanPelt:'van ?pelt',Baker:'\\bbaker\\b',Matthews:'mat+hews?',Danzenbaker:'dan[tz]+e[nb]*(baker|pecker|bacher|baecher)'}, sre=f=>new RegExp(SRE[f]||f.replace(/(?<=[a-z])(?=[A-Z])/g,' ?').replace(/^Vander ?/,'van ?der ?'),'i');
+const SRE={VanPelt:'van ?pelt',Baker:'\\bbaker\\b',Matthews:'mat+hews?',Danzenbaker:'dan[tz]+e[nb]*(baker|pecker|bacher|baecher)'}, sre=f=>new RegExp('(?<![a-z])(?:'+(SRE[f]||f.replace(/(?<=[a-z])(?=[A-Z])/g,' ?').replace(/^Vander ?/,'van ?der ?'))+')','i');   /* a whole surname, so Layton does not catch Clayton */
 function strEntry(f){ const te=P[D.anchor];
   return {Williams:D.anchor, Layton:findP('Elizabeth Layton',1805), Newman:findP('Catherine Louisa Newman',1840),
     Wolcott:te.sp.map(s=>s[0]).find(x=>P[x]&&/Wolcott/.test(P[x].n)), Bowne:findP('Catherine Bowne',1718),
@@ -1682,7 +1682,12 @@ function strEntries(f){ const re=sre(f), main=strEntry(f), out=main&&P[main]&&P[
   const upOf=e=>{const a=[e]; let x=e,g=0; while(g++<30){const ps=(P[x].par||[]).filter(y=>P[y]&&P[y].G0); if(!ps.length) break; const s=ps.filter(y=>re.test(P[y].n)); x=(s.length?s:ps)[0]; a.push(x);} return a;};
   const cand=D.people.filter(p=>p.G0&&!p.virt&&re.test(p.n)&&!D.people.some(k=>k.G0&&(k.par||[]).includes(p.id)&&re.test(k.n))).sort((a,b)=>a.G0-b.G0);
   cand.forEach(p=>{ if(out.includes(p.id)) return; const u=upOf(p.id); if(u.length<2) return; /* a lone name with no parents on the line is not a route */ if(!D.people.some(k=>k.G0&&(k.par||[]).includes(p.id))) return; /* an alternative candidate not drawn into the tree (e.g. Job Matthews, Q35) reaches no one below: not a route */ if(out.some(e=>u.includes(e)||upOf(e).includes(p.id))) return; out.push(p.id); });
-  return out; }
+  /* where a family has more than one line, the best-proved one comes first */
+  const pts={proved:5,documented:5,strong:4,probable:3,compiled:2.5,user:2,hypothesis:1};
+  /* the whole route counts, from the top of the surname line down to you: first its weakest link (a line is only as strong as that), then the average */
+  const score=e=>{ const L=strLine(f,e), r=[...L.up,...L.down]; let t=0,n=0,lo=9; for(let i=1;i<r.length;i++){ const lv=strLnk(r[i],r[i-1]).lv; if(lv==='user') continue; /* your own family's links are the same on every route */ const v=pts[lv]||0; t+=v; n++; lo=Math.min(lo,v); } return n?lo*10+t/n:0; };
+  const sc={}; out.forEach(e=>sc[e]=score(e));
+  return out.sort((a,b)=>sc[b]-sc[a]||(P[a].G0-P[b].G0)); }
 function strLine(f,e){ e=e||strEntry(f); if(!e||!P[e]) return {up:[],down:[]};
   const re=sre(f); const up=[e]; let x=e, guard=0;
   while(guard++<30){ const ps=(P[x].par||[]).filter(y=>P[y]&&P[y].G0); if(!ps.length) break;

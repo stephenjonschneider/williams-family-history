@@ -2198,7 +2198,7 @@ function riversData(){ const me=viewer()?ME.you:(P.wkids?'wkids':refId()), key=m
   /* a daughter in the middle of a stream (e.g. a second White sister) who married into another line: her own branch off the stream */
   /* a stream that joins at a mother's child joins at her direct-line child, when she has one on that stream (Joan Fowle: Francis, not Mary) */
   merges.forEach(x=>{ if(!x.multi) return; const alt=order.filter(id=>(mo(id)===x.end||fa(id)===x.end)&&S[id]===x.to&&P[id]&&P[id].G).sort((a,b)=>(Y[a]||0)-(Y[b]||0))[0]; if(alt&&alt!==x.c&&!(P[x.c]&&P[x.c].G)){ x.c=alt; x.f=fa(alt); } });
-  order.forEach(id=>{ const m=mo(id); if(!m||S[m]===S[id]||merges.some(x=>x.c===id)) return; if(merges.some(x=>x.multi&&x.h===S[m]&&x.to===S[id])) return;   /* her stream already joins this one: no second hook */ const h=S[m]; if(!multi.includes(h)) return; merges.push({h,end:m,c:id,f:fa(id),to:S[id],multi:false,branch:true}); });
+  order.forEach(id=>{ const m=mo(id); if(!m||S[m]===S[id]||merges.some(x=>x.c===id)) return; if(merges.some(x=>x.multi&&x.end===m&&x.to===S[id])) return;   /* her own stream already joins this one at her: no second hook (only the same woman) */ const h=S[m]; if(!multi.includes(h)) return; merges.push({h,end:m,c:id,f:fa(id),to:S[id],multi:false,branch:true}); });
   return RIVC={me,key,S,Y,mem,heads,multi,merges,fa,mo,fork}; }
 /* the dashes open up as the proof weakens: documented solid, strong nearly solid, open widely spaced */
 const RVDOT={strong:'3.2 1',probable:'2.2 1.6',compiled:'2 2',hypothesis:'1.4 2.2',open:'1 2.6',tree:'1 2.6',rejected:'.8 3'};

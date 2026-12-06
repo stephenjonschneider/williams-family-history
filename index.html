@@ -1664,7 +1664,7 @@ function slInit(){ if(SLINES.length) return; const OK=new Set(['proved','documen
   const keys=Object.keys(gens).filter(k=>k!=='Williams'&&gens[k]>=2).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
   SLINES.push(['Williams','Williams'],...keys.map(k=>[k,mSurLabel(k)]));
   /* the fan's colours follow the same lines: a line without a set colour takes the next one from the road palette */
-  const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,RXPAL[(i++*7)%RXPAL.length]]); }); FANCOLS.push(other); }
+  const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,RXPAL[(i++*7)%RXPAL.length]]); }); FANCOLS.push(other); FCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); FANCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); RVBANDC.forEach(x=>x[1]=ABSC[x[0]]||x[1]); }
 /* a line's surname as a pattern, where its spellings differ (Van Pelt, VanPelt) */
 const SRE={VanPelt:'van ?pelt',Baker:'\\bbaker\\b',Matthews:'mat+hews?',Danzenbaker:'dan[tz]+e[nb]*(baker|pecker|bacher|baecher)'}, sre=f=>new RegExp(SRE[f]||f.replace(/(?<=[a-z])(?=[A-Z])/g,' ?').replace(/^Vander ?/,'van ?der ?'),'i');
 function strEntry(f){ const te=P[D.anchor];
@@ -2166,7 +2166,8 @@ function xrow(on,ic,t,s,extra){ return `<div class="xrow" onclick="${on}"><span 
 /* ---------- The Rivers of the Family: every surname line as a stream, joining at marriages, down to the reference person ---------- */
 let RIVC=null;
 const RVPAL=['#8a5a9a','#3a7f8f','#a0662b','#5a7d3a','#9a4a5f','#4a6aa0','#7a6a3a','#2f8a6a','#b0703a','#6a5aa0','#8a3a3a','#3a6a5a'];
-function rivCol(p){ const k=roadKey(p); if(k!=='Other') return roadCol(k); const s=surnC(surn(p))||p.n; let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return RVPAL[h%RVPAL.length]; }
+/* the Rivers chart keeps a shade of the family colour for each surname, so the branches inside a band can be told apart */
+function rivCol(p){ if(!p) return ABSC.Williams; const f=absOf(p.id), sn=surnC(surn(p)); return (sn&&scolMap().band[f+'|'+sn])||ABSC[f]; }
 function rivName(p){ if(!p) return ''; if(p.living) return 'Living'; const w=String(p.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/).filter(x=>!/^(captain|capt|lieutenant|lt|judge|rev|dr|col|major|ensign|deacon)\.?$/i.test(x)); const s=surnC(surn(p)); return w[0]&&s&&w[0]!==s?w[0]+' '+s:(w[0]||p.n); }
 /* a wife whose own parents are not yet identified, but whose surname the compiler wants carried on the chart, gets a stream of her own */
 const RIVSOLO=new Set(['p39']);   /* Clementine Cook G9 */
@@ -2412,7 +2413,37 @@ function tourDraw(){ const o=document.getElementById('tour'); if(!o) return; con
 function tourClose(quiet){ const o=document.getElementById('tour'); if(o) o.remove(); if(!quiet) store('wfh-tour',1); }
 function tourMaybe(){ if(store('wfh-tour')) return; const h=location.hash.slice(1); if(/^(kid|kids)/.test(h)) return; setTimeout(()=>{ if(!store('wfh-tour')&&!document.getElementById('tour')) tourOpen(0); },700); }
 /* ---------- family colours (fan chart, road in motion) ---------- */
-const FCOLS=[['Williams','#9a3b28'],['Layton','#2f6b8a'],['Newman','#5d8a33'],['Wolcott','#c08a1e'],['Bowne','#6b4e8a'],['Grover','#9a72b8'],['Stout','#44608f'],['Cooper','#8a4a78'],['Brewer','#2f8a78'],['Other','#8f8574']];
+const FCOLS=[['Williams','#9a3b28'],['Layton','#2f6b8a'],['Newman','#5d8a33'],['Wolcott','#c08a1e'],['Bowne','#6b4e8a'],['Grover','#9a72b8'],['Stout','#44608f'],['Cooper','#c4487c'],['Brewer','#2f8a78'],['Other','#8f8574']];
+/* ONE COLOUR PER ABSTRACT WORKBOOK. Every surname takes a shade of the colour of the abstract it belongs to (the abstract that owns
+   its people on the direct line, as the Rivers bands do); the abstract's own surname gets the full colour, the others lighter or
+   darker shades of it. Modern families with no abstract of their own (Lomell, DiCorcia ...) belong to Williams. Rivers streams,
+   hooks, the motion map, the fan, the Strength lines and the Homesteads pins all use these shades. */
+const ABSC={Brewer:'#2f8a78',Cooper:'#c4487c',Williams:'#9a3b28',Bowne:'#6b4e8a',Layton:'#2f6b8a',Newman:'#5d8a33',Wolcott:'#c08a1e',Clevenger:'#7a5230'};
+const ABSCORE={Williams:['Williams'],Layton:['Layton'],Newman:['Newman'],Wolcott:['Wolcott'],Bowne:['Bowne','Grover','Stout'],Cooper:['Cooper'],Brewer:['Brewer','Brouwer'],Clevenger:['Clevenger']};
+let ABSO=null, SCOLM=null;
+/* which abstract a person falls in: the Rivers rule (walk up from each family's start; another family's start ends the walk), with
+   Williams walked last so the families that married in keep their own ancestors; Wolcott before Layton, so the Bordens stay Wolcott's */
+function absOwn(){ if(ABSO) return ABSO; const LS=lineStarts(), st=new Set(Object.values(LS).filter(Boolean)), own={};
+  ['Brewer','Cooper','Bowne','Wolcott','Clevenger','Newman','Layton','Williams'].forEach(f=>{ const s0=LS[f]; if(!s0||!P[s0]) return; const q=[s0], seen=new Set(); while(q.length){ const id=q.shift(); if(seen.has(id)||!P[id]) continue; seen.add(id); if(!own[id]) own[id]=f; (P[id].par||[]).forEach(x=>{ if(!(st.has(x)&&x!==s0)) q.push(x); }); } });
+  return ABSO=own; }
+function absOf(id){ const o=absOwn()[id]; if(o) return o; const p=P[id], c={}; ((p&&p.rs)||[]).forEach(r=>{ const f=r.fam==='Safety'?'Williams':r.fam; if(ABSC[f]) c[f]=(c[f]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'Williams'; }
+function shadeOf(hex,i){ if(!i) return hex; const T=[.28,-.25,.46,-.4,.15,-.12,.56,.36,-.32,.22,-.18,.5,-.45,.08,.4,-.05]; const t=T[(i-1)%T.length], n=parseInt(hex.slice(1),16), c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(t>0?v+(255-v)*t:v*(1+t)));
+  return '#'+c.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join(''); }
+/* shade numbers: within each abstract its own surname(s) take the full colour, the rest a shade each, nearest generation first */
+function scolMap(){ if(SCOLM) return SCOLM; const sh={}, gmin={}, tally={};
+  Object.values(P).forEach(p=>{ if(p.virt||p.living) return; const sn=surnC(surn(p)); if(!sn) return; if(!p.G&&!absOwn()[p.id]&&!(p.rs||[]).length) return; const f=absOf(p.id);
+    (sh[f]=sh[f]||new Set()).add(sn); const k=f+'|'+sn; gmin[k]=Math.min(gmin[k]||99,p.G||99); const t=(tally[sn]=tally[sn]||{}); t[f]=(t[f]||0)+(p.G?3:1); });
+  const M={band:{},sur:{}}; Object.keys(ABSC).forEach(f=>{ const core=ABSCORE[f]||[], L=[...(sh[f]||[])].filter(x=>!core.includes(x)).sort((a,b)=>(gmin[f+'|'+a]||99)-(gmin[f+'|'+b]||99)||a.localeCompare(b));
+    core.forEach((x,i)=>M.band[f+'|'+x]=shadeOf(ABSC[f],f==='Brewer'?0:i)); let k=core.length-(f==='Brewer'?1:0); L.forEach(x=>M.band[f+'|'+x]=shadeOf(ABSC[f],k++)); });
+  Object.entries(tally).forEach(([sn,t])=>{ const core=Object.keys(ABSCORE).find(f=>ABSCORE[f].includes(sn)); const f=core||Object.keys(t).sort((a,b)=>t[b]-t[a])[0]; M.sur[sn]=M.band[f+'|'+sn]||ABSC[f]; });
+  return SCOLM=M; }
+/* a surname's colour (lists, fan, motion map): the shade it has in the abstract where most of its people are */
+function scol(sn){ const m=scolMap(); const f=Object.keys(ABSC).find(f=>m.band[f+'|'+sn]===m.sur[sn]); return ABSC[f]||ABSC.Williams; }   /* every surname in an abstract takes that abstract's one colour */
+/* a person's colour (Rivers streams and hooks, Homesteads pins): their own abstract's shade for their surname */
+function pcol(p){ if(!p) return ABSC.Williams; const f=absOf(p.id), sn=surnC(surn(p)); return ABSC[f]; }
+/* a pin's colour: a married woman takes her husband's family colour from her marriage on, so the dots show the family she joined */
+function hsCol(p,Y){ if(!p) return ABSC.Williams; if(sex(p.id)!==1){ const sp=(p.sp||[]).map(z=>Array.isArray(z)?z:[z,'']).filter(z=>P[z[0]]&&sex(z[0])===1);
+    for(const [h,d] of sp){ const m=yr(d); if(Y==null||!m||Y>=m) return pcol(P[h]); } } return pcol(p); }
 function surn(p){ const w=String(p&&p.n||'').replace(/\(.*?\)|".*?"/g,' ').replace(/\b(van|von|de|der|ten)\s+(?=[A-Z])/gi,m=>m.trim()).split(/\s+/).filter(x=>x&&!/^(jr|sr|i|ii|iii|iv|esq|widow|captain|capt|lieutenant|lt|rev|dr|col|major|ensign|deacon|-)\.?$/i.test(x));
   if(w.length<2) return '';   // a lone first name ("Mary", "Joan") has no surname to colour by
   return w[w.length-1].split('-')[0].replace(/[^\p{L}]/gu,''); }
@@ -2545,7 +2576,7 @@ function roadKeys(){ if(RX) return RX; const dot={}, rec={};
   D.records.forEach(r=>(r.home||[]).forEach(id=>{ const p=P[id]; if(!p||p.living||famKey(p)!=='Other') return; const s=surnC(surn(p)); if(s) rec[s]=(rec[s]||0)+1; }));
   const names=new Set([...Object.keys(dot),...Object.keys(rec)]); const score=s=>(dot[s]||0)*6+(rec[s]||0);
   const Q=qSur(); const keep=[...names].filter(s=>Q.ok.has(s)&&(dot[s]||rec[s])).sort((a,b)=>score(b)-score(a)).slice(0,RXPAL.length);   /* same rule as the map's families: linked Hypothesis or better */
-  const col={}; FCOLS.forEach(([k,c])=>col[k]=c); keep.forEach((s,i)=>col[s]=RXPAL[i]);
+  const col={}; FCOLS.forEach(([k,c])=>col[k]=k==='Other'?c:scol(k)); keep.forEach((s,i)=>col[s]=scol(s));
   /* the years a surname-only family is actually in the line: from 30 years before its first direct-line member's birth to 30 after its last one's death.
      Outside that window a namesake (the Neptune Bennetts of 1880–1923, two centuries after Geertje Bennet) is not the same family and lights nothing */
   const rng={}; Object.values(P).forEach(p=>{ if(!p.G||p.virt||famKey(p)!=='Other') return; const s=surnC(surn(p)); if(!keep.includes(s)) return; const b=yr(p.b), d=yr(p.d)||(b?b+70:null); if(!b&&!d) return; const r=rng[s]||(rng[s]=[9999,0]); r[0]=Math.min(r[0],(b||d-70)-30); r[1]=Math.max(r[1],(d||b+70)+30); });
@@ -3286,7 +3317,7 @@ function vHomes(){ setTab('map'); store('wfh-mapmode','home');
     <div id="map"></div>
     <div class="card small"><b>Homesteads.</b> Each pin is one direct-line ancestor at their main home: the best-located place the records show them living. Land they only bought, surveyed or held elsewhere is left off. Tap a pin for every place they lived. Where the records give only one place for someone, even a township or the place they were born or died, that is shown as the best we know. Move to <b>By year</b> and slide to see where the family was living in any year.
       <div class="hslg">${['photo','site','place','township','bd'].map(t=>`<div><i class="hsk hs-${t}"></i>${t==='photo'?'Exact spot or photographed home':HSTXT[t]} <span class="muted" id="hsc-${t}"></span></div>`).join('')}</div>
-      <div class="tiny muted" style="margin-top:6px">The pin style shows how exactly the place is known, not how well the person is proved. Pins sharing a village or township are spread a little so each can be seen. Labels appear as you zoom in, each set beside its pin where it overlaps least; where pins crowd, a few labels wait until you zoom closer. Pick one or more names from the list to light up every place they lived. Living people are not shown.</div></div></div>`;
+      <div class="tiny muted" style="margin-top:6px">The pin style shows how exactly the place is known, not how well the person is proved. Its colour is the family abstract, as on the Rivers chart: one colour for each of the eight abstracts. A married woman takes her husband's family colour from her marriage on. Pins sharing a village or township are spread a little so each can be seen. Labels appear as you zoom in, each set beside its pin where it overlaps least; where pins crowd, a few labels wait until you zoom closer. Pick one or more names from the list to light up every place they lived. Living people are not shown.</div></div></div>`;
   document.getElementById('hsall').onclick=()=>{ hsStop(); if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; HSY=null; vHomes(); };
   document.getElementById('hsyr').onclick=()=>{ if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; HSY=+document.getElementById('hssl').value; vHomes(); };
   if(typeof L==='undefined'){ document.getElementById('map').innerHTML='<div class="empty">Map could not load.</div>'; return; }
@@ -3364,7 +3395,8 @@ function vHomes(){ setTab('map'); store('wfh-mapmode','home');
       /* the usual spiral spot; if it lands in water, try other angles and closer in, and at worst the place itself */
       for(const f of [1,.7,.45,.25]){ for(let t=0;t<12&&!ll;t++){ const r=HSJ[s.t]*Math.sqrt(j||(t?1:0))*f, an=j*2.39996+t*.5236, c=[s.lat+r*Math.sin(an)*.76,s.lon+r*Math.cos(an)]; if(!hsWet(c[0],c[1])) ll=c; } if(ll) break; }
       ll=ll||[s.lat,s.lon];
-      const m=L.circleMarker(ll,{pane:'pins',renderer:pinR,...style(s.t),...(hh.length>1?{radius:style(s.t).radius+2}:{})}).addTo(layer); shown+=hh.length; n[s.t]=(n[s.t]||0)+hh.length;
+      const fc=hsCol(hh[0][0].p,HSY), st0=style(s.t), stc={...st0}; ['color','fillColor'].forEach(k=>{ if(stc[k]==='#2b2724'||stc[k]==='#9a8a70') stc[k]=fc; });   /* the pin takes the family's Rivers colour; its style still shows how exactly the place is known */
+      const m=L.circleMarker(ll,{pane:'pins',renderer:pinR,...stc,...(hh.length>1?{radius:st0.radius+2}:{})}).addTo(layer); shown+=hh.length; n[s.t]=(n[s.t]||0)+hh.length;
       const txt=hsHtml(hh.map(([o])=>o)); m.bindTooltip(txt,{permanent:true,direction:'right',className:'plabel minor hslbl',offset:[7,0]});
       MKS.push({m,hh,txt,t:s.t,st:{...style(s.t),...(hh.length>1?{radius:style(s.t).radius+2}:{})}});
       m.bindPopup(()=>hh.length>1?`<div class="hsswipe">${hh.map(([o],k)=>card(o,k,hh.length)).join('')}</div>`:card(hh[0][0]),{maxWidth:280,minWidth:240}); }); });

@@ -1661,7 +1661,10 @@ function slInit(){ if(SLINES.length) return; const OK=new Set(['proved','documen
     if(ch.length&&!ch.some(c=>OK.has(strLnk(c,p.id).lv))) return;
     let n=1, x=p.id; for(let g=0;g<30;g++){ const y=(P[x].par||[]).find(q=>P[q]&&P[q].G&&surnC(surn(P[q]))===k); if(!y||!OK.has(strLnk(x,y).lv)) break; n++; x=y; }
     gens[k]=Math.max(gens[k]||0,n); });
-  const keys=Object.keys(gens).filter(k=>k!=='Williams'&&gens[k]>=2).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
+  /* for now the Strength chart covers the old Monmouth families only: the surnames drawn inside the coloured family bands of the Rivers chart
+     (a person in one of the eight abstracts' lines). Later families everyone knows (Lomell, DiCorcia, Giuseppe ...) stay off it until their lines are built out */
+  const own=absOwn(), inBand=new Set(); D.people.forEach(p=>{ if(p.G&&own[p.id]){ const k=surnC(surn(p)); if(k) inBand.add(k); } });
+  const keys=Object.keys(gens).filter(k=>k!=='Williams'&&gens[k]>=2&&inBand.has(k)).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
   SLINES.push(['Williams','Williams'],...keys.map(k=>[k,mSurLabel(k)]));
   /* the fan's colours follow the same lines: a line without a set colour takes the next one from the road palette */
   const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(), used=new Set(FANCOLS.map(x=>x[1].toLowerCase())), free=RXPAL.filter(c=>!used.has(c.toLowerCase())); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,free[(i++*5)%free.length]]); }); FANCOLS.push(other);   /* each new line takes a colour not yet used */ FCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); /* the fan keeps its own colour for each surname (not the workbook colour) */ RVBANDC.forEach(x=>x[1]=ABSC[x[0]]||x[1]); }

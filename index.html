@@ -2307,10 +2307,10 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
     const pts=[]; for(let i=1;i<pl.length;i++){ const [x0,y0]=pl[i-1],[x1,y1]=pl[i], n=Math.max(1,Math.ceil(Math.abs(y1-y0)/2)); for(let k=0;k<=n;k++) pts.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]); }
     const yMin=yy(Y[id])+9, yt=Math.max(yy(c.y),yMin), cand=pts.filter(p=>p[1]>=yMin); if(!cand.length) return;
     /* not on top of a marriage dot or another wave */
-    const busy=(px,py)=>boxes.concat(soft,WV).some(q=>px+10>q[0]&&px-10<q[2]&&py+6>q[1]&&py-6<q[3]);
-    cand.sort((a,b)=>((a[1]>yt+2)-(b[1]>yt+2))||Math.abs(a[1]-yt)-Math.abs(b[1]-yt)); const p=cand.find(q=>!busy(q[0],q[1]))||cand[0], [px,py]=p;
+    const busy=(px,py)=>boxes.concat(soft.filter(q=>q[2]-q[0]<=15&&q[3]-q[1]<=15),WV).some(q=>px+9>q[0]&&px-9<q[2]&&py+5>q[1]&&py-5<q[3]);   /* only dots, names and other waves move a wave; a hook's curve beside it does not */
+    const sc=q=>Math.abs(q[1]-yt)+(q[1]>yt+2?8:0); cand.sort((a,b)=>sc(a)-sc(b));   /* nearest to the year, with a small lean to the earlier side (most dates are 'by' a year) */ const p=cand.find(q=>!busy(q[0],q[1]))||cand[0], [px,py]=p;
     g+=`<g class="rvx" onclick="rvCross('${id}',event)"><rect x="${px-11}" y="${py-7}" width="22" height="14" fill="transparent"/><path d="M${px-8} ${py} q2 -3 4 0 t4 0 t4 0 t4 0" class="rvwv"/></g>`;
-    boxes.push([px-8,py-4,px+8,py+4]); WV.push([px-24,py-9,px+24,py+9]); });
+    boxes.push([px-8,py-4,px+8,py+4]); WV.push([px-20,py-7,px+20,py+7]); });
   /* where each stream begins, and where two streams meet (only with their G-tags; the rest are tapped) */
   const gt=p=>p&&p.G?' G'+p.G:'', sn=p=>{ if(!p) return '?'; if(p.living) return 'Living'; const one=String(p.n).replace(/\(.*?\)|".*?"/g,' ').trim().split(/\s+/).length<2; const pm=String(p.n).match(/\(([A-Z][A-Za-z' -]+)\)/); return one?(pm?pm[1].trim():String(p.n).trim()):(surnC(surn(p))||rivName(p)); };
   /* stream heads: surname and G-tag, underlined; marriages: the incoming wife's maiden name and G-tag (the stream below carries the husband's name); unknown wives: the G-tag only */

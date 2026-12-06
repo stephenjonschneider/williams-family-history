@@ -3398,7 +3398,7 @@ function vHomes(){ setTab('map'); store('wfh-mapmode','home');
       const fc=hsCol(hh[0][0].p,HSY), st0=style(s.t), stc={...st0}; ['color','fillColor'].forEach(k=>{ if(stc[k]==='#2b2724'||stc[k]==='#9a8a70') stc[k]=fc; });   /* the pin takes the family's Rivers colour; its style still shows how exactly the place is known */
       const m=L.circleMarker(ll,{pane:'pins',renderer:pinR,...stc,...(hh.length>1?{radius:st0.radius+2}:{})}).addTo(layer); shown+=hh.length; n[s.t]=(n[s.t]||0)+hh.length;
       const txt=hsHtml(hh.map(([o])=>o)); m.bindTooltip(txt,{permanent:true,direction:'right',className:'plabel minor hslbl',offset:[7,0]});
-      MKS.push({m,hh,txt,t:s.t,st:{...style(s.t),...(hh.length>1?{radius:style(s.t).radius+2}:{})}});
+      MKS.push({m,hh,txt,t:s.t,st:{...stc,...(hh.length>1?{radius:st0.radius+2}:{})}});   /* the family colour, so a highlight reset keeps it */
       m.bindPopup(()=>hh.length>1?`<div class="hsswipe">${hh.map(([o],k)=>card(o,k,hh.length)).join('')}</div>`:card(hh[0][0]),{maxWidth:280,minWidth:240}); }); });
     const mc=document.getElementById('mcount'); if(mc) mc.innerHTML=`<div><b>${shown}</b><span>ancestor${shown===1?'':'s'}</span></div>`;
     ['photo','site','place','township','bd'].forEach(t=>{ const e=document.getElementById('hsc-'+t); if(e) e.textContent='· '+((n[t]||0)+(t==='photo'?(n.exact||0):0)+(t==='township'?(n.area||0):0)); });

@@ -792,7 +792,7 @@ button{font:inherit;color:inherit}
 .smaplist{display:grid;grid-template-columns:1fr;gap:4px;margin-top:6px}.smaplist button{display:flex;gap:9px;align-items:center;text-align:left;background:#fffaf0;border:1px solid #e1d4b8;border-radius:10px;padding:6px 9px;font:inherit;color:inherit;cursor:pointer}
 .smaplist b{font-size:14.5px}.smaplist small{display:block;color:var(--muted);font-size:12px}.smaplist button>div{flex:1}
 .sn2{flex:none;width:24px;height:24px;border-radius:50%;background:#6b4e2a;color:#f6e7bf;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:1.5px solid #e9c97f}.sn2.road{background:#8c2f1c}
-.smapcard{display:flex;gap:10px;align-items:flex-start;background:#f3e8cc;border:1px solid #c9b48a;border-radius:10px;padding:10px;margin-bottom:6px}
+.smapfam{font-size:12.5px;line-height:1.45;margin-top:4px}.smapfam>div{margin-top:2px}.smapcard{display:flex;gap:10px;align-items:flex-start;background:#f3e8cc;border:1px solid #c9b48a;border-radius:10px;padding:10px;margin-bottom:6px}
 .smapov{position:fixed;inset:0;z-index:2000;background:#2b2116;display:flex;flex-direction:column}
 .smapbar{display:flex;align-items:center;justify-content:space-between;color:#f3e8cc;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;font-family:'IM Fell English',Georgia,serif;font-size:19px}
 .smapbar button{background:none;border:1px solid #f3e8cc;color:#f3e8cc;border-radius:50%;width:34px;height:34px;font-size:16px}
@@ -4155,21 +4155,49 @@ function sr(id,label){ return `<a class="srec" onclick="go('r-${id}')">${esc(lab
 function smap(pl,label){ return PL[pl]?`<button class="smap" onclick="go('map-${pl}')">📍 ${esc(label||PL[pl].label)} ›</button>`:''; }/* ---- Story map: a rustic, hand-drawn style map of every place in the story ---- */
 const SMAP=[ // [n, label, lon, lat, years, families, chapter, app place id, label side]
  [1,'Gravesend',-73.972,40.597,'1645–1665','Stout · Bowne · Grover',1,'','r'],
- [2,'Flatlands',-73.925,40.622,'1657–1719','Brouwer (Brewer)',7,'','r'],
+ [2,'Flatlands & Brooklyn',-73.925,40.622,'1633–1735 · 1900s','Brouwer (Brewer) · Bergen · Rapalje · Vanderbeeck · Van der Bilt · Van Pelt · Van Cleef · Bebout',7,'brooklyn','t','Flatlands & Brooklyn'],
  [3,'Portland Point · Navesink',-74.0005,40.4135,'1664–1670','Bowne · Stout · Grover',3,'portlandpt','r','Portland Point'],
  [4,'Middletown',-74.118,40.394,'1667–1756','Layton · Bowne · Stout · Grover',4,'mtvillage','t'],
- [5,'Freehold & the Great Meadow',-74.274,40.26,'1690–1761','Layton · Williams · Stout · Bowne',5,'freehold','t'],
- [6,'Upper Freehold · Crosswicks lands & Doctors Creek',-74.53,40.165,'1688–1746','Williams · Layton · Bowne · Grover · Borden · Stout',6,'upperfreehold','b','Upper Freehold'],
- [7,'Burlington',-74.865,40.071,'1685–1690','Wolcott',9,'burlington','b'],
- [8,'Adelphia · Long Brook',-74.246,40.217,'1724–1801','Brewer · Cooper · Layton',7,'adelphia','r',null,-5],
- [9,'Shark River',-74.059,40.192,'1742–1850','Newman',9,'sharkriver','r'],
- [10,'Wreck Pond',-74.039,40.141,'1801–1848','Newman',9,'wreckpond','r'],
- [11,'Miery Branch · Southard (Bethel)',-74.224,40.134,'1788–1930','Williams · Layton · Newman',8,'miery','b','Southard (Bethel)'],
- [12,'Harmony',-74.30,40.135,'1844–1859','Newman',9,'harmony','t'],
- [13,'Burnt Tavern',-74.42,40.162,'1840s–1870s','Wolcott',9,'burnt','t'],
- [14,'Point Pleasant',-74.068,40.083,'1930 →','Williams',10,'ptpleasant','r']];
+ [5,'Shrewsbury',-74.05,40.338,'1667–1833','Borden · White · Wolcott · Worthley · Hance',9,'shrewsbury','r'],
+ [6,'Tinton Falls · Eatontown',-74.108,40.296,'1674–1847','Newman · Wolcott · Grover',9,'tinton','r','Tinton Falls'],
+ [7,'Freehold & the Great Meadow',-74.274,40.26,'1690–1761','Layton · Williams · Stout · Bowne',5,'freehold','l'],
+ [8,'Upper Freehold · Crosswicks lands & Doctors Creek',-74.53,40.165,'1688–1746','Williams · Layton · Bowne · Grover · Borden · Stout',6,'upperfreehold','b','Upper Freehold'],
+ [9,'Burlington',-74.865,40.071,'1685–1690','Wolcott',9,'burlington','b'],
+ [10,'Adelphia · Long Brook',-74.246,40.217,'1724–1801','Brewer · Cooper · Layton',7,'adelphia','r',null,-5],
+ [11,'Shark River',-74.059,40.192,'1742–1850','Newman',9,'sharkriver','r'],
+ [12,'Wreck Pond',-74.039,40.141,'1801–1848','Newman',9,'wreckpond','r'],
+ [13,'Miery Branch · Southard (Bethel)',-74.224,40.134,'1788–1930','Williams · Layton · Newman',8,'miery','b','Southard (Bethel)'],
+ [14,'Harmony',-74.30,40.135,'1844–1859','Newman',9,'harmony','t'],
+ [15,'Burnt Tavern',-74.42,40.162,'1840s–1870s','Wolcott',9,'burnt','t'],
+ [16,'Point Pleasant',-74.068,40.083,'1930 →','Williams',10,'ptpleasant','r']];
 SMAP.forEach(s=>{ s[5]=s[5].split(' · ').sort((a,b)=>a.localeCompare(b)).join(' · '); });   // families listed alphabetically
-const SMAP_ROAD=[1,3,4,5,6,8,11,14], SMAP_SIDE=[[2,4],[7,13,11],[9,10,11],[12,11]];
+/* which mapped places belong to each stop: a direct-line person shown living at any of them (a record's "Lived here") adds his or her family to that stop */
+const SMAP_PL={1:['gravesend'],2:['flatlands','brooklyn'],3:['portlandpt','navesinkhighlands','rumson'],
+ 4:['mtvillage','middletown','mt1678','poplar','highpoint','throck','shoal','wakecake','navesink','holmdel','keyport','matawan'],
+ 7:['freehold','greatmeadow','court','pesaq','manalapan','wickatunk','smithburg'],8:['upperfreehold','doctors','crosswicks','imlaystown'],
+ 9:['burlington','mountholly','rancocas','springfieldbur','mansfield','newhanover','pemberton'],10:['adelphia','longbrook','brewer','yellowbrook','millbrook-howell','farmingdale'],
+ 11:['sharkriver','jumping','neptune','neptune7th','oceantwp'],12:['wreckpond','springlake','pollypod','jinewman','manasquan','howell-east','wall'],
+ 13:['miery','southard','clayton','metedeconk','nbmet','sbmet','squankum','marshbog','threecorner','howell'],14:['harmony','jackson'],15:['burnt','millstone','clarksburg'],
+ 16:['ptpleasant','headbay','manasouth','oceanrd','hance1685a','hance1685b','brielle'],
+ 5:['shrewsbury','friendsmh','southriverhead','bordenmill','littlesilver','redbank','oceanport','whalepond','longbranch','deal'],
+ 6:['tinton','eatontown','ironworks','pinebrook','hockhockson','coltsneck']};
+/* places kept off every stop until the compiler adds a stop for them (Shrewsbury, Tinton Falls, Staten Island, Brooklyn ...) */
+const SMAP_HOLD=new Set(['statenisland','jerseycity','lakewood','ridgeave','brick','woodbridge','rahway']);
+let SMAPF=null;
+function smapFams(){ if(SMAPF) return SMAPF; const of={}, R={};
+  Object.entries(SMAP_PL).forEach(([n,L])=>L.forEach(id=>of[id]=+n));
+  /* a place added later, near a stop and not held back, joins the nearest stop within 5 km */
+  Object.values(PL).forEach(pl=>{ if(of[pl.id]||SMAP_HOLD.has(pl.id)) return; let best=null,bd=5; SMAP.forEach(s=>{ const d=111*Math.hypot(pl.lat-s[3],(pl.lon-s[2])*Math.cos(s[3]*Math.PI/180)); if(d<bd){ bd=d; best=s[0]; } }); if(best) of[pl.id]=best; });
+  const M={}; D.records.forEach(r=>{ const n=of[r.pl]; if(!n) return; (r.ppl||[]).forEach(id=>{ const p=P[id]; if(!p||!p.G||p.living) return; const sn=surnC(surn(p)); if(!sn) return; ((M[n]=M[n]||{})[sn]=(M[n][sn]||new Set())).add(id); }); });
+  R.men=M;
+  D.records.forEach(r=>{ const n=of[r.pl]; if(!n) return; (r.home||[]).forEach(id=>{ const p=P[id]; if(!p||!p.G||p.living) return; const sn=surnC(surn(p)); if(!sn||sn.length<2) return; const F=(R[n]=R[n]||{}), o=(F[sn]=F[sn]||new Set()); o.add(id); }); });
+  return SMAPF=R; }
+/* a stop's families: the story's own list, plus every family the records put there */
+function smapSur(f,ids){ const w=(ids||[]).map(id=>RVSURNX[id]).find(Boolean); return w||mSurLabel(f.replace(/\s*\(.*\)/,'')); }   /* the owning workbook's spelling where it has one */
+function smapFamList(s){ const F=smapFams()[s[0]]||{}, seen=new Set(), out=[];
+  String(s[5]).split(' · ').concat(Object.keys(F)).forEach(f=>{ const k=surnC(f.replace(/\s*\(.*\)/,'').replace(/\s+/g,'').trim()); if(!k||seen.has(k)) return; seen.add(k); out.push([f,F[k]?[...F[k]]:[...((smapFams().men[s[0]]||{})[k]||[])]]); });   /* a family from the story's own list: the direct-line people the records here mention */
+  return out.sort((a,b)=>mSurLabel(a[0]).localeCompare(mSurLabel(b[0]))); }
+const SMAP_ROAD=[1,3,4,7,8,10,13,16], SMAP_SIDE=[[2,4],[9,15,13],[11,12,13],[14,13],[3,5,6,11]];   /* Portland Point to Shrewsbury and Tinton Falls, then down to Shark River */
 function smapSvg(){
   const lon0=-74.98,lon1=-73.72,lat0=39.98,lat1=40.80,k=560/((lon1-lon0)*Math.cos(40.35*Math.PI/180)), W=560, H=Math.round((lat1-lat0)*k);
   const X=lon=>((lon-lon0)*Math.cos(40.35*Math.PI/180)*k), Y=lat=>((lat1-lat)*k);
@@ -4203,7 +4231,7 @@ function smapSvg(){
    <path d="${curve(SMAP_ROAD)}" fill="none" stroke="#8c2f1c" stroke-width="2.6" stroke-dasharray="9 5" stroke-linecap="round" opacity=".9"/>
    ${SMAP.map(s=>`<g class="seal" onclick="event.stopPropagation();smapPick(${s[0]})" transform="translate(${P[s[0]].x.toFixed(1)},${P[s[0]].y.toFixed(1)})"><circle r="11" fill="${SMAP_ROAD.includes(s[0])?'#8c2f1c':'#6b4e2a'}" stroke="#e9c97f" stroke-width="1.6"/><text y="4" text-anchor="middle">${s[0]}</text></g>`).join('')}
    <text class="gvl" x="${(P[1].x-15).toFixed(1)}" y="${(P[1].y+4).toFixed(1)}" text-anchor="end">Gravesend</text>
-   ${SMAP.map(lab).join('')}
+   ${SMAP.filter(s=>s[0]!==1).map(lab).join('')}
    ${rose}
    <g transform="translate(14,14)"><rect width="196" height="48" rx="3" fill="#f3e8cc" stroke="#6b4e2a" stroke-width="1.2"/><rect x="4" y="4" width="188" height="40" fill="none" stroke="#6b4e2a" stroke-width=".6"/>
     <text x="98" y="21" text-anchor="middle" class="cart">The Families’ Road</text><text x="98" y="36" text-anchor="middle" class="cart2">1645 – 1956</text></g>
@@ -4213,10 +4241,10 @@ function smapBlock(){ return `<div class="schap smapwrap" id="storymap"><div cla
    <div class="smapbox" onclick="smapBig()">${smapSvg()}<span class="smapen">⤢ Tap to enlarge</span></div>
    <div class="tiny muted" style="margin:6px 0 8px">Red dashes follow the main line from Gravesend to Point Pleasant. Dotted paths show the Brewers (Brouwers), Wolcotts and Newmans joining it. Tap a number for details. Background: John Hills, “A Map of Monmouth County” (1781), Library of Congress, with New York harbor, Long Island and the Delaware drawn in to match.</div>
    <div id="smapinfo"></div>
-   <div class="smaplist">${SMAP.map(s=>`<button onclick="smapPick(${s[0]})"><span class="sn2 ${SMAP_ROAD.includes(s[0])?'road':''}">${s[0]}</span><div><b>${esc(s[1])}</b><small>${esc(s[4])} · ${esc(s[5])}</small></div></button>`).join('')}</div></div>`; }
+   <div class="smaplist">${SMAP.map(s=>`<button onclick="smapPick(${s[0]})"><span class="sn2 ${SMAP_ROAD.includes(s[0])?'road':''}">${s[0]}</span><div><b>${esc(s[1])}</b><small>${esc(s[4])} · ${esc(smapFamList(s).map(x=>smapSur(x[0],x[1])).join(' · '))}</small></div></button>`).join('')}</div></div>`; }
 function smapPick(n){ const s=SMAP.find(x=>x[0]===n); const el=document.getElementById('smapinfo'); if(!el) return;
   document.querySelectorAll('.seal').forEach(g=>g.classList.toggle('on',+g.querySelector('text').textContent===n));
-  el.innerHTML=`<div class="smapcard"><div class="sn2 ${SMAP_ROAD.includes(n)?'road':''}">${n}</div><div><b>${esc(s[1])}</b><div class="tiny">${esc(s[4])} · ${esc(s[5])}</div>
+  el.innerHTML=`<div class="smapcard"><div class="sn2 ${SMAP_ROAD.includes(n)?'road':''}">${n}</div><div><b>${esc(s[1])}</b><div class="tiny">${esc(s[4])}</div><div class="smapfam">${smapFamList(s).map(([f,ids])=>`<div><b>${esc(smapSur(f,ids))}</b>${ids.length?' · '+ids.sort((a,b)=>(P[b].G||0)-(P[a].G||0)).map(id=>sp(id,String(rivName(P[id])).split(' ')[0]+' '+smapSur(f,[id]))).join(', '):''}</div>`).join('')}</div>
     <div class="btns" style="margin-top:6px"><button class="btn" onclick="document.querySelectorAll('.schap')[${s[6]-1}].scrollIntoView({behavior:'smooth',block:'start'})">Read chapter ${s[6]} ›</button>${s[7]&&PL[s[7]]?`<button class="btn" onclick="go('map-${s[7]}')">Records here ›</button>`:''}</div></div></div>`;
   const ov=document.querySelector('.smapov'); if(ov){ closeOv(ov); el.scrollIntoView({behavior:'smooth',block:'center'}); } }
 function smapBig(){ const o=document.createElement('div'); o.className='smapov'; o.innerHTML=`<div class="smapbar"><b>The families’ road</b><button onclick="closeOv(this.closest('.smapov'))" aria-label="Close">✕</button></div><div class="smapscroll">${smapSvg()}</div>`; document.body.appendChild(o); o._L=layerOpen(()=>o.remove());

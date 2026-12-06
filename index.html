@@ -709,7 +709,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .figscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
 .figbig{width:1060px;padding:10px}.figbig svg{width:1060px;height:auto;display:block;border-radius:8px}
 @media (min-width:1100px){.figbig{width:auto}.figbig svg{width:100%}}
-</style>
+.fanpop{position:absolute;z-index:9000;background:#fffaf0;border:1px solid #d8ccb4;box-shadow:0 .4em 1.4em rgba(0,0,0,.25);box-sizing:border-box;line-height:1.3}.fanpop .fpn{font-family:var(--head);font-size:1.3em;color:var(--green);padding-right:1.6em}.fanpop .fpy{color:#7a6e5e;font-size:.9em}.fanpop .fpg{margin:.4em 0;font-size:.9em}.fanpop .fpb{display:flex;gap:.5em;flex-wrap:wrap}.fanpop .chip{font-size:.9em;padding:.35em .8em;min-height:0}.fanpop .fpx{position:absolute;top:.2em;right:.4em;border:0;background:none;font-size:1.5em;color:#7a6e5e;cursor:pointer}.fanpop .gtag{font-size:.6em}</style>
 <style>
 :root{
   color-scheme:light;
@@ -1664,7 +1664,7 @@ function slInit(){ if(SLINES.length) return; const OK=new Set(['proved','documen
   const keys=Object.keys(gens).filter(k=>k!=='Williams'&&gens[k]>=2).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
   SLINES.push(['Williams','Williams'],...keys.map(k=>[k,mSurLabel(k)]));
   /* the fan's colours follow the same lines: a line without a set colour takes the next one from the road palette */
-  const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,RXPAL[(i++*7)%RXPAL.length]]); }); FANCOLS.push(other); FCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); FANCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); RVBANDC.forEach(x=>x[1]=ABSC[x[0]]||x[1]); }
+  const have=new Set(FANCOLS.map(x=>x[0])), other=FANCOLS.pop(), used=new Set(FANCOLS.map(x=>x[1].toLowerCase())), free=RXPAL.filter(c=>!used.has(c.toLowerCase())); let i=0; keys.forEach(k=>{ if(!have.has(k)&&famKey({n:'x '+k})==='Other') FANCOLS.push([k,free[(i++*5)%free.length]]); }); FANCOLS.push(other);   /* each new line takes a colour not yet used */ FCOLS.forEach(x=>{ if(x[0]!=='Other') x[1]=scol(x[0]); }); /* the fan keeps its own colour for each surname (not the workbook colour) */ RVBANDC.forEach(x=>x[1]=ABSC[x[0]]||x[1]); }
 /* a line's surname as a pattern, where its spellings differ (Van Pelt, VanPelt) */
 const SRE={VanPelt:'van ?pelt',Baker:'\\bbaker\\b',Matthews:'mat+hews?',Danzenbaker:'dan[tz]+e[nb]*(baker|pecker|bacher|baecher)'}, sre=f=>new RegExp('(?<![a-z])(?:'+(SRE[f]||f.replace(/(?<=[a-z])(?=[A-Z])/g,' ?').replace(/^Vander ?/,'van ?der ?'))+')','i');   /* a whole surname, so Layton does not catch Clayton */
 function strEntry(f){ const te=P[D.anchor];
@@ -2471,7 +2471,7 @@ function fanPar(id){ const p=P[id]; if(!p) return [null,null]; const ps=(p.par||
   if(!f&&!m&&ps.length) f=ps[0]; if(f&&!m&&ps.length>1) m=ps.find(x=>x!==f)||null; return [f,m]; }
 function fanSlots(root,n){ const S=[[root]]; for(let g=1;g<=n;g++){ const row=[]; S[g-1].forEach(id=>{ const [f,m]=id?fanPar(id):[null,null]; row.push(f,m); }); S.push(row); } return S; }
 /* the fan's Family colours: the family buttons, plus every line on the Strength page that has none (Borden, Hance, …) */
-const FANCOLS=FCOLS.filter(x=>x[0]!=='Other').concat([['Borden','#c2477a'],['Worthley','#8a9a2b'],['White','#7fb3d5'],['Hance','#e07b39'],['Clevenger','#7a5230'],['Morse','#e8a0b4'],['Wall','#4a7c59'],['Baker','#c9b03a'],['Hadden','#5e5e66'],['VanPelt','#1f8fb3'],['Lippincott','#a3a36b'],['Other','#8f8574']]);
+const FANCOLS=FCOLS.filter(x=>x[0]!=='Other').map(x=>[x[0],x[0]==='Cooper'?'#c4487c':x[1]]).concat([['Borden','#8c1d47'],['Worthley','#8a9a2b'],['White','#7fb3d5'],['Hance','#e07b39'],['Clevenger','#7a5230'],['Morse','#e8a0b4'],['Wall','#4a7c59'],['Baker','#c9b03a'],['Hadden','#5e5e66'],['VanPelt','#1f8fb3'],['Lippincott','#a3a36b'],['Other','#8f8574']]);
 function fanFam(p){ const k=famKey(p); if(k!=='Other') return k; const s=surnC(surn(p));
   const hit=SLINES.find(([f])=>FANCOLS.some(x=>x[0]===f)&&sre(f).test(s)); return hit?hit[0]:'Other'; }
 function fanFamCol(p){ const k=fanFam(p); return (FANCOLS.find(x=>x[0]===k)||FANCOLS[FANCOLS.length-1])[1]; }
@@ -2526,9 +2526,21 @@ function vFan(id){ setTab('tree'); store('wfh-tree','fan'); const root=(id&&P[id
   fq.oninput=()=>{ const T=qTerms(fq.value.trim().toLowerCase()); if(!fq.value.trim()){ fr.innerHTML=''; return; }
     const L=Object.values(P).filter(p=>!p.virt&&!p.living&&qMatch(p.n+' '+(p.b||'')+' '+(p.bp||''),T)).sort((a,b)=>((a.G?0:1)-(b.G?0:1))||((yr(a.b)||9999)-(yr(b.b)||9999))).slice(0,8);
     fr.innerHTML=L.length?L.map(p=>`<div class="row" onclick="TREEP='${p.id}';go('fan-${p.id}')"><div class="main"><div class="t">${esc(p.n)}${gtag(p)}</div><div class="s">${esc(years(p))}${(p.par||[]).some(x=>P[x])?'':' · no parents recorded yet'}</div></div></div>`).join(''):'<div class="tiny muted" style="margin-top:6px">No one matches.</div>'; };
-  fanZoom(); document.getElementById('fanin').onclick=e=>{ const w=e.target.closest('[data-id]'); if(w) fanPick(w.dataset.id); }; }
+  fanZoom(); document.getElementById('fanin').onclick=e=>{ const w=e.target.closest('[data-id]'); if(w){ fanPick(w.dataset.id); fanPop(w.dataset.id); } }; }
 function fanZoom(){ const i=document.getElementById('fanin'); if(!i) return; const box=document.getElementById('fanbox'); const cx=box.scrollLeft+box.clientWidth/2, old=i.offsetWidth||1;
   i.style.width=(FANS.z*100)+'%'; const nw=i.offsetWidth; box.scrollLeft=Math.max(0,cx*nw/old-box.clientWidth/2); box.scrollTop=box.scrollHeight; }
+/* a small card with the full name, sized to what is on screen right now (pinch zoom included), so a zoomed-in reader
+   need not zoom out to read a name the fan shows only as initials */
+function fanPopClose(){ const o=document.getElementById('fanpop'); if(o) o.remove(); }
+function fanPop(id){ fanPopClose(); const p=P[id]; if(!p) return; const vv=window.visualViewport||{scale:1,width:innerWidth,height:innerHeight,pageLeft:scrollX,pageTop:scrollY}, k=1/(vv.scale||1);
+  const b=band(p.sc), lv=lvOf(p), hasPar=(p.par||[]).some(x=>P[x]), o=document.createElement('div'); o.id='fanpop'; o.className='fanpop';
+  o.innerHTML=`<button class="fpx" aria-label="Close" onclick="fanPopClose()">×</button><div class="fpn">${esc(p.living?'Living':p.n)}${gtag(p)}</div><div class="fpy">${esc(years(p))}</div>
+   <div class="fpg">${p.living?'':`<span class="dot" style="background:${b?b.color:'#cfc6b4'}"></span> ${b?b.label:'Not yet scored'}`}${hasPar?` · parents: ${badge(lv)}`:''}</div>
+   <div class="fpb"><button class="chip on" onclick="fanPopClose();go('p-${id}')">Open page ›</button>${hasPar?`<button class="chip" onclick="fanPopClose();TREEP='${id}';go('fan-${id}')">Centre here ›</button>`:''}</div>`;
+  Object.assign(o.style,{fontSize:(15*k)+'px',left:(vv.pageLeft+10*k)+'px',width:(vv.width-20*k)+'px',padding:(.8)+'em',borderRadius:(14*k)+'px'});
+  document.body.appendChild(o); o.style.top=(vv.pageTop+((vv.scale||1)>1.05?10:64)*k)+'px';   /* top of what is on screen, below the title bar when not zoomed */
+  const off=e=>{ if(!o.contains(e.target)&&!e.target.closest('#fanin [data-id]')){ fanPopClose(); document.removeEventListener('pointerdown',off,true); } }; setTimeout(()=>document.addEventListener('pointerdown',off,true),0); }
+window.addEventListener('hashchange',()=>fanPopClose());
 function fanPick(id){ const p=P[id], el=document.getElementById('faninfo'); if(!p||!el) return;
   document.querySelectorAll('#fanin [data-id]').forEach(w=>w.classList.toggle('sel',w.dataset.id===id));
   const b=band(p.sc), lv=lvOf(p), hasPar=(p.par||[]).some(x=>P[x]);

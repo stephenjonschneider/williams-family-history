@@ -1346,6 +1346,7 @@ details.rs summary{cursor:pointer;font-weight:600;color:var(--green)}
 .panodots i{position:absolute;width:var(--r);height:var(--r);margin:calc(var(--r)/-2) 0 0 calc(var(--r)/-2);border-radius:50%;background:var(--c);border:1.5px solid #fffaf0;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 0 14px 4px color-mix(in srgb,var(--c) 55%,transparent)}
 .panodots i b{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);font:600 12px var(--body);color:#2b2418;white-space:nowrap;text-shadow:0 0 3px #f4f0e3,0 0 3px #f4f0e3,0 0 5px #f4f0e3}
 
+.pfgr{display:inline-flex;align-items:center;gap:5px}.pfgr .evi{margin-right:0}
 .supbar{height:12px;border-radius:6px;background:#ece5d6;overflow:hidden;margin:6px 0 4px}
 .supbar i{display:block;height:100%;border-radius:6px}
 .why{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
@@ -3218,7 +3219,7 @@ function proofCard(p){
   const pf=p.pf||{}, T=p.top||{}, par=(p.par||[]).filter(x=>P[x]).sort((a,b)=>(sex(a)===2)-(sex(b)===2));
   const rows=par.map(x=>{ const g=strLnk(p.id,x), e=(p.eb||{})[x], role=sex(x)===1?'father':sex(x)===2?'mother':'parent';
     const bars=e&&e.r!=null?`<div class="pfr"><span>Records</span>${pfBar(e.r)}<span>${e.r}</span></div><div class="pfr"><span>Place</span>${pfBar(e.p)}<span>${e.p}</span></div><div class="pfr"><span>Story</span>${pfBar(e.s)}<span>${e.s}</span></div>`:'';
-    return `<div class="prow"><div class="prh"><span><a class="rlk" onclick="go('p-${x}')">${esc(P[x].n)}</a> <span class="tiny muted">${role}</span></span>${badge(g.lv,g.s)}</div>${bars}</div>`; }).join('');
+    return `<div class="prow"><div class="prh"><span><a class="rlk" onclick="go('p-${x}')">${esc(P[x].n)}</a> <span class="tiny muted">${role}</span></span><span class="pfgr">${badge(g.lv,g.s)}<button class="evi" aria-label="Evidence details" onclick="evPop('${p.id}','${x}',event)">i</button></span></div>${bars}</div>`; }).join('');
   const howT=T.pb?pbText(T.pb):(p.ps&&p.ps.note?esc(p.ps.note):'');
   const how=howT?`<div class="note pfhow">${howT}</div>${howT.replace(/<[^>]+>/g,'').length>260?`<a class="tiny rlk" onclick="this.previousElementSibling.classList.toggle('open');this.textContent=this.textContent==='Read more'?'Show less':'Read more'">Read more</a>`:''}`:'';
   const rp=pfRight(p), pl=pfPlaced(p);

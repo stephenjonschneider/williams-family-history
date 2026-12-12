@@ -1943,7 +1943,7 @@ function vHome(){
       ${wbtn("rState={q:'',f:'',t:'',map:false,lim:60,pp:'',nw:false};go('records')",'d2 half','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>','The records',nRec.toLocaleString()+' documents',nRecNew?`<i class="statnew">+${nRecNew}</i>`:'')}
       ${wbtn("go('pics')",'d3 half','<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>','Photos',NPHOTO+' pictures',nPicNew?`<i class="statnew">+${nPicNew}</i>`:'')}
     </div>
-    ${wbtn("go('ask')",'d1','<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.4v.1"/>','Ask the family history','Parents, cousins, places: ask in plain words')}
+    
     <button class="storybtn helpbtn" onclick="go('help')"><span class="sbk">HELP WANTED</span><b>Can you help?</b><span class="sbs">The links still waiting for proof, most important first. A letter, a Bible page or a photo in a drawer could settle one. Share it with family.</span><span class="sbgo">See list ›</span></button>
     <div class="foot">Compiled by Stephen J. Schneider, Point Pleasant Beach<br><a href="people/index.html">Browse the family as simple pages</a> · <a href="stories/index.html">stories</a> · <a href="places/index.html">places</a><br>Data: ${['Williams','Layton','Newman','Wolcott','Bowne','Safety','Cooper','Brewer'].filter(f=>D.meta[f]).map(f=>`${fname(f)} v${esc((D.meta[f]||{}).FileVersion||'')}`).join(' · ')} workbooks</div>
   </div>`;

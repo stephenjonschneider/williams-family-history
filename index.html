@@ -1752,25 +1752,25 @@ function strLine(f,e){ e=e||strEntry(f); if(!e||!P[e]) return {up:[],down:[]};
 /* the grade of one parent link: the child's proof status, or, where the workbook grades the two parents apart
    ("Documented (father) · Strong (mother)"), the grade for the parent this line runs through */
 function strLnk(c,par){ const p=P[c]; let lv=lvOf(p); const s=String(p.ps&&p.ps.s||'');
-  const side=par&&P[par]?(sex(par)===1?'father':'mother'):null, m=side&&s.match(new RegExp('(Documented|Strong|Probable|Compiled|Hypothesis|Open|Tree only)[^·]*\\('+side+'\\)','i'));
-  if(m){ const k={documented:'documented',strong:'strong',probable:'probable',compiled:'compiled',hypothesis:'hypothesis',open:'open','tree only':'tree'}[m[1].toLowerCase()]; if(k) lv=k; }
+  const side=par&&P[par]?(sex(par)===1?'father':'mother'):null, m=side&&s.match(new RegExp('(Documented|Proved|Strong|Probable|Compiled|Hypothesis|Open|Tree only)[^·]*\\('+side+'\\)','i'));
+  if(m){ const k={documented:'documented',proved:'proved',strong:'strong',probable:'probable',compiled:'compiled',hypothesis:'hypothesis',open:'open','tree only':'tree'}[m[1].toLowerCase()]; if(k) lv=k; }
   return {lv, s:LVL[lv], note:STRNOTEP[c]||''}; }
 /* how well documented a line is, 0-1: its own links (from the founder down to where it joins), each weighted by grade,
    on its main route. The family buttons are shaded by it and sorted into two rows */
-const SW={proved:1,documented:1,strong:.85,user:.6,probable:.55,compiled:.5,hypothesis:.25,open:0,tree:0}, SCORE={};
+const SW={proved:.95,documented:1,strong:.85,user:.6,probable:.55,compiled:.5,hypothesis:.25,open:0,tree:0}, SCORE={};
 function strScore(f){ if(SCORE[f]!=null) return SCORE[f]; const {up}=strLine(f,strEntries(f)[0]); let t=0,n=0;
   for(let i=1;i<up.length;i++){ t+=SW[strLnk(up[i],up[i-1]).lv]??0; n++; }
   return SCORE[f]=n?t/n:0; }
 /* a 1-10 grade for one route: its own links (founder down to the join) weigh 80%, the path on down to the compiler 20%;
    each Open or tree-only link anywhere costs a little, and any Hypothesis, Open or tree-only link caps the route at 5;
    a line of only one or two links loses half a point */
-const GW={proved:1,documented:1,strong:.85,probable:.45,compiled:.3,hypothesis:.1,open:0,tree:0};
+const GW={proved:.95,documented:1,strong:.85,probable:.45,compiled:.3,hypothesis:.1,open:0,tree:0};
 function strGrade(f,e){ const r=strGradeRaw(f,e); return r==null?null:Math.round(r); }
 /* the same grade on a 1-100 scale for display */
 function strGrade100(f,e){ const r=strGradeRaw(f,e); return r==null?null:Math.round(r*10); }
 /* the line score: every parent link from the oldest ancestor down to the youngest person who is not living counts equally
    (the base, the average grade out of 100), then each gap costs points again, so only a fully documented line reaches 100 */
-const DED={proved:0,documented:0,strong:3,probable:8,compiled:10,hypothesis:15,open:20,tree:20};
+const DED={proved:1,documented:0,strong:3,probable:8,compiled:10,hypothesis:15,open:20,tree:20};
 function strCalc(f,e){ const {up,down}=strLine(f,e), all=up.concat(down), A=[];
   for(let i=1;i<all.length;i++){ if(P[all[i]].living) continue; const lv=strLnk(all[i],all[i-1]).lv; if(lv==='user') continue; const d=DED[lv]??20, sb=P[all[i]].sib, back=sb&&['probable','compiled','hypothesis'].includes(lv)?Math.ceil(d/2):0; A.push({c:all[i],p:all[i-1],lv,d,back,anc:back?sb.a:null}); }
   if(!A.length) return null;
@@ -3259,8 +3259,8 @@ function vPeople(){
    parent links (grade + Records/Place/Story bars), "Right person" and "Placed through life" bars,
    and, behind "Show the evidence": how the case grew, what it rests on, same-name rivals, the map by decade,
    the next record that would move it up, outside sources and tree checks. Data: p.pf (builder), p.eb, p.rec, R. */
-const PFSC={Documented:10,Strong:8,Probable:6,Compiled:4,Hypothesis:3,Open:2,'Tree only':2,Rejected:1};
-const PFLV={Documented:'documented',Strong:'strong',Probable:'probable',Compiled:'compiled',Hypothesis:'hypothesis',Open:'open','Tree only':'tree',Rejected:'rejected'};
+const PFSC={Documented:10,Proved:9,Strong:8,Probable:6,Compiled:4,Hypothesis:3,Open:2,'Tree only':2,Rejected:1};
+const PFLV={Documented:'documented',Proved:'proved',Strong:'strong',Probable:'probable',Compiled:'compiled',Hypothesis:'hypothesis',Open:'open','Tree only':'tree',Rejected:'rejected'};
 const PFMON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pfDay=d=>{const m=String(d||'').match(/(\d{4})-(\d\d)-(\d\d)/); return m?`${+m[3]} ${PFMON[+m[2]-1]}`:''};
 function pfBar(v){ const c=v>=7?'var(--sage)':v>=4?'var(--amber)':'var(--red)'; return `<span class="pfb"><i style="width:${Math.max(v,0.3)*10}%;background:${c}"></i></span>`; }

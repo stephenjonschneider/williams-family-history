@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f4a32">
+<meta name="theme-color" content="#284860">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -2033,7 +2033,7 @@ function dkFix(root){ if(!document.documentElement.classList.contains('dark')||!
 function dkUnfix(){ document.querySelectorAll('[data-dk]').forEach(e=>{ e.setAttribute('style',e.dataset.dk); delete e.dataset.dk; }); }
 const DKOBS=new MutationObserver(ms=>{ if(!document.documentElement.classList.contains('dark')) return; ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) dkFix(n); })); });
 DKOBS.observe(document.body,{childList:true,subtree:true});
-function setDark(on,save){ document.documentElement.classList.toggle('dark',on); if(save) store('wfh-theme',on); const tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.content=on?'#1f3122':'#2f4a32'; if(on) dkFix(document.body); else dkUnfix(); document.querySelectorAll('.indark').forEach(b=>{b.textContent=on?'☀':'☾'; b.setAttribute('aria-label',on?'Turn off dark mode':'Turn on dark mode')}); }
+function setDark(on,save){ document.documentElement.classList.toggle('dark',on); if(save) store('wfh-theme',on); const tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.content=on?'#1d3548':'#284860'; if(on) dkFix(document.body); else dkUnfix(); document.querySelectorAll('.indark').forEach(b=>{b.textContent=on?'☀':'☾'; b.setAttribute('aria-label',on?'Turn off dark mode':'Turn on dark mode')}); }
 const isDark=()=>document.documentElement.classList.contains('dark');
 function toggleDark(){ setDark(!document.documentElement.classList.contains('dark'),true); }
 /* until the reader picks with ☾/☀, the app follows the phone, even when it switches between day and night */
@@ -3766,11 +3766,12 @@ function pfRight(p){
   else if(p.rs&&p.rs.length) bits.push('no same-name rivals listed');
   return {s,txt:bits.join(' · ')+'.'};
 }
+function svgW(lo,hi){ const iw=innerWidth||400, cw=(iw>=1024?Math.min(iw-88,1180)-64:Math.min(iw,760))-62; return Math.round(Math.max(lo,Math.min(hi,cw))); }
 function pfGrow(p){
   const ad=(p.rec||[]).map(x=>R[x]&&R[x].add).filter(Boolean).sort(); if(ad.length<2) return '';
   const pts=[]; ad.forEach((d,i)=>{ if(pts.length&&pts[pts.length-1][0]===d) pts[pts.length-1][1]=i+1; else pts.push([d,i+1]); });
   const gh=(p.pf&&p.pf.gh)||[]; const t0=Date.parse(pts[0][0]), t1=Math.max(Date.parse(pts[pts.length-1][0]),...gh.map(g=>Date.parse(g[0])))+864e5;
-  const W=320,H=90,X=d=>8+(Date.parse(d)-t0)/(t1-t0)*(W-16), Y=n=>H-6-n/ad.length*(H-16);
+  const W=svgW(320,900),H=Math.round(90*Math.min(1.5,W/320)),X=d=>8+(Date.parse(d)-t0)/(t1-t0)*(W-16), Y=n=>H-6-n/ad.length*(H-16);
   let path=`M${X(pts[0][0])},${H-6}`; pts.forEach(([d,n])=>{ path+=` H${X(d).toFixed(1)} V${Y(n).toFixed(1)}`; }); path+=` H${W-8}`;
   const segs=[]; let cur=['Tree only',t0];
   gh.forEach(([d,g])=>{ const t=Math.max(Date.parse(d),t0); segs.push([cur[0],cur[1],t]); cur=[g,t]; }); segs.push([cur[0],cur[1],t1]);
@@ -3832,7 +3833,7 @@ function plSvg(id,first){
     const g=par?strLnk(c,par):null, mv=p.living?null:plMoves(p);
     const recs=p.living?[]:(p.rec||[]).map(x=>R[x]).filter(Boolean);
     return {c,p,par,lv:g?g.lv:'top',mv,recs,eb:par?((p.eb||{})[par]||null):null}; });
-  const RH=38,LH=20,W=380,T=4,TX0=176,TX1=372,Y0=1610,Y1=2000, tx=y=>TX0+(Math.max(Y0,Math.min(Y1,y))-Y0)/(Y1-Y0)*(TX1-TX0);
+  const RH=38,LH=20,W=svgW(380,900),T=4,TX0=176,TX1=W-8,Y0=1610,Y1=2000, tx=y=>TX0+(Math.max(Y0,Math.min(Y1,y))-Y0)/(Y1-Y0)*(TX1-TX0);
   const IH=n*RH+(n-1)*LH, H=T+IH+22, yOf=i=>T+i*(RH+LH);
   const lastDead=rows.reduce((k,r,i)=>r.p.living?k:i,-1), wBot=lastDead>=0?yOf(lastDead)+RH+(lastDead<n-1?LH/2:0):T;
   const fc=lv=>lv==='top'?'#8a8275':(SC[lv]||'#8a8275'), cl=v=>Math.min(1,Math.max(0,v)).toFixed(3);
@@ -3938,10 +3939,11 @@ function proofCard(p){
   const q=(n,t,body)=>`<section class="pfq"><div class="pfqh"><span class="pfn">${n}</span><span>${t}</span></div>${body}</section>`;
   return `<h3 class="sec">Proof behind the grades</h3><div class="card pf pf2">
     ${q(1,'Who were the parents?',(par.length?rows+how:`<div class="small muted">No parents identified yet.</div>`)+'')}
-    ${q(2,`Is this the right ${who}?`,(p.rs&&p.rs.length?pfMeter(rp.s,'Right person',esc(rp.txt)):`<div class="pfm"><div class="pfmh"><b>Right person</b><span class="muted">Not yet researched</span></div><div class="small">From the online family tree only. No workbook has tested this person yet, so there is nothing to score.</div></div>`)+`<div class="pfopen">${rv}${rests}${webB}</div>`)}
-    ${q(3,`Where was ${who} through life?`,(pl?`<div class="small pfintro">Each decade of ${who}’s adult life (${pl.start}–${pl.end}) counts once a record made at the time places ${sex(p.id)===2?'her':'him'} somewhere. A decade known only from a later record looking back counts half.</div>`+pfMeter(pl.s,'Life placed',placedTxt,warn):`<div class="pfm"><div class="pfmh"><b>Placed through life</b><span class="muted">Not yet placed</span></div><div class="small">No dated records yet place ${who} through ${hs} adult life.</div></div>`)+`<div class="pfopen">${mapd.replace('<div class="pfh">On the map</div>','<div style="height:6px"></div>')}</div>`)}
-    ${q(4,'How the case grew',`<div class="pfopen">${(pfGrow(p)+bh).replace('<div class="pfh">How the case grew</div>','')}</div>`)}
-    ${(()=>{const x=plSection(p);return x?q(5,'How the line holds',x):'';})()}
+    ${q(2,`Is this the right ${who}?`,(p.rs&&p.rs.length?pfMeter(rp.s,'Right person',esc(rp.txt)):`<div class="pfm"><div class="pfmh"><b>Right person</b><span class="muted">Not yet researched</span></div><div class="small">From the online family tree only. No workbook has tested this person yet, so there is nothing to score.</div></div>`)+(rv?`<div class="pfopen">${rv}</div>`:''))}
+    ${q(3,'What the proof rests on',`<div class="pfopen">${rests.replace('<div class="pfh">What the proof rests on</div>','')}${webB}</div>`)}
+    ${q(4,`Where was ${who} through life?`,(pl?`<div class="small pfintro">Each decade of ${who}’s adult life (${pl.start}–${pl.end}) counts once a record made at the time places ${sex(p.id)===2?'her':'him'} somewhere. A decade known only from a later record looking back counts half.</div>`+pfMeter(pl.s,'Life placed',placedTxt,warn):`<div class="pfm"><div class="pfmh"><b>Placed through life</b><span class="muted">Not yet placed</span></div><div class="small">No dated records yet place ${who} through ${hs} adult life.</div></div>`)+`<div class="pfopen">${mapd.replace('<div class="pfh">On the map</div>','<div style="height:6px"></div>')}</div>`)}
+    ${q(5,'How the case grew',`<div class="pfopen">${(pfGrow(p)+bh).replace('<div class="pfh">How the case grew</div>','')}</div>`)}
+    ${(()=>{const x=plSection(p);return x?q(6,'How the line holds',x):'';})()}
   </div>`;
 }
 /* the workbooks' checks of the online tree: research notes for the compiler, folded away at the foot of the page */
@@ -4005,11 +4007,14 @@ function vPerson(id){
    ${IMGS[id]?IMGS[id].map(im=>`<div class="card"><img class="photo-hero" src="${im.src}" alt=""><div class="figcap">${esc(im.cap)}</div></div>`).join(''):''}
    ${proofCard(p)}
    ${docsCard(p)}
-   ${picsCard(p)}
    ${p.par.length?`<h3 class="sec">Parents</h3><div class="mini half">${p.par.map(x=>pcard(x)).join('')}</div>`:''}
    ${(p.alt||[]).length?`<div class="card small" style="margin-top:8px"><b>The family-tree reports disagree.</b> Also linked as a parent in another report:<div class="mini" style="margin-top:6px">${p.alt.filter(a=>P[a[0]]).map(([a,src])=>pcard(a,years(P[a])+' · '+src)).join('')}</div></div>`:''}
    ${sp.length?`<h3 class="sec">Spouse${sp.length>1?'s':''}</h3><div class="mini">${sp.map(([s,m])=>pcard(s,years(P[s])+(m?' · m. '+m:''))).join('')}</div>`:''}
    ${p.ch.length?`<h3 class="sec">Children</h3><div class="mini half">${sortKids(p.ch).map(x=>pcard(x)).join('')}</div>`:''}
+   ${(()=>{ const pp=(p.par||[]).filter(x=>P[x]); const sb=[...new Set(pp.flatMap(x=>P[x].ch||[]))].filter(x=>x!==id&&P[x]); if(!sb.length) return '';
+     const same=x=>{ const q=(P[x].par||[]).filter(y=>P[y]); return q.length===pp.length&&pp.every(y=>q.includes(y)); };
+     return `<h3 class="sec">Siblings</h3><div class="mini half">${sortKids(sb).map(x=>pcard(x,same(x)?'':[years(P[x]),'half-sibling'].filter(Boolean).join(' · '))).join('')}</div>`; })()}
+   ${picsCard(p)}
    ${wrs}
    ${rs?`<h3 class="sec">From the research workbooks</h3><div class="card">${rs}</div>`:''}
    ${recs.length?`<h3 class="sec">Records tied to this person (${recs.length})</h3>${recs.map(r=>rrow(r)).join('')}`:''}

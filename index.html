@@ -3850,8 +3850,9 @@ function plSvg(id,first){
   rows.forEach((r,i)=>{ if(r.p.living||i>lastDead) return; const y=yOf(i); for(let yr0=1650;yr0<=1950;yr0+=50) s+=`<line x1="${tx(yr0)}" y1="${y+4}" x2="${tx(yr0)}" y2="${y+RH-4}" stroke="var(--line)" stroke-width=".6"/>`; });
   rows.forEach((r,i)=>{ if(!i) return; const y1=yOf(i-1)+RH, y2=yOf(i), my=(y1+y2)/2, col=fc(r.lv), da=SD[r.lv]?` stroke-dasharray="${SD[r.lv]}"`:'';
     s+=`<line x1="22" y1="${y1}" x2="22" y2="${y2}" stroke="var(--paper)" stroke-width="6"/><line x1="22" y1="${y1}" x2="22" y2="${y2}" stroke="${col}" stroke-width="3"${da}/>`;
-    if(r.p.living||r.lv==='documented') return;
-    const e=r.eb, lab=(LVL[r.lv]||'').replace(/^./,m=>m.toUpperCase()), tw=(e&&e.r!=null?76:0)+lab.length*6.2+12;
+    if(r.p.living) return;
+    const e=r.eb, hasB=e&&e.r!=null; if(r.lv==='documented'&&!hasB) return;
+    const lab=r.lv==='documented'?'':(LVL[r.lv]||'').replace(/^./,m=>m.toUpperCase()), tw=(hasB?76:0)+(lab?lab.length*6.2+6:0)+6;
     s+=`<g class="pllk" data-i="${i}" onclick="plTap(this)"><rect x="38" y="${my-7.5}" width="${tw}" height="15" rx="7.5" fill="var(--paper)" fill-opacity=".94"/>`;
     if(e&&e.r!=null) [e.r,e.p,e.s].forEach((v,j)=>{ if(v==null) return; const x=44+j*24; s+=`<rect x="${x}" y="${my-2.5}" width="21" height="5" rx="1.5" fill="var(--line)"/><rect x="${x}" y="${my-2.5}" width="${2.1*v}" height="5" rx="1.5" fill="${v>=7?'var(--sage)':v>=4?'var(--amber)':'var(--red)'}"/>`; });
     s+=`<text x="${e&&e.r!=null?118:44}" y="${my}" dominant-baseline="central" font-size="11" fill="var(--muted)">${esc(lab)}</text></g>`; });

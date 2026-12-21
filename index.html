@@ -1526,7 +1526,14 @@ input[type=text],input[type=search],select,textarea{background-color:#fff}
 .hero-card .heroin h1{font-size:44px;text-wrap:balance;white-space:nowrap}
 .pfr.pfnone{grid-template-columns:110px 1fr!important;align-items:center}.pfr.pfnone .tiny{font-style:italic}
 .tcfold summary{cursor:pointer;font-weight:600;color:var(--green)}.tcfold[open] summary{margin-bottom:4px}
-.pf2{padding-top:4px}.pfq{padding:14px 0 14px;border-top:1px solid var(--line)}.pfq:first-child{border-top:0;padding-top:8px}
+.pf2{padding-top:4px}.plbar{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.plstrip{display:flex;gap:3px;margin-bottom:6px}.plsq{flex:1;max-width:22px;height:16px;border-radius:4px;border:2px solid}.plsq.me{outline:2px solid var(--clay);outline-offset:1px}
+.plmore{display:block;margin-top:6px;font-size:13px;color:var(--green);font-weight:600}.plar{display:inline-block;transition:transform .2s}#plsec.open .plar{transform:rotate(180deg)}
+.plbody{display:none;margin-top:10px}#plsec.open .plbody{display:block}#plsec.open .plmore{color:var(--muted)}
+.plsvg{width:100%;height:auto;display:block;margin-top:6px}.plrow,.pllk{cursor:pointer}
+.plkey{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin-bottom:5px;align-items:center}.plkey b{color:var(--ink);min-width:52px}.plkey span{display:flex;align-items:center;gap:4px}.plkey i{display:inline-block;width:11px;height:11px;border-radius:3px}
+.plchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.plchips .chip{font-size:12px;padding:4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}.plchips .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.pfq{padding:14px 0 14px;border-top:1px solid var(--line)}.pfq:first-child{border-top:0;padding-top:8px}
 .pfqh{display:flex;align-items:center;gap:9px;font-family:var(--head);font-size:19px;color:var(--green);margin-bottom:10px}.pfn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center}
 .pfnext{margin-top:12px;background:#f3ecdc;border-radius:10px;padding:8px 11px}.pfnl{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a2a;font-weight:700;margin-bottom:2px}.pfnext .small{margin:0}
 .pfd{margin-top:8px}.pfd>summary{cursor:pointer;color:var(--green);font-weight:600;font-size:14px;list-style:none}.pfd>summary::before{content:"▸ ";}.pfd[open]>summary::before{content:"▾ "}.pfd>summary::-webkit-details-marker{display:none}.pfd .pfh:first-of-type{margin-top:8px}
@@ -3773,6 +3780,122 @@ function pfGrow(p){
    <svg viewBox="0 0 ${W} ${H}" class="pfsvg" role="img" aria-label="Records tied over time, ${ad.length} now"><path d="${path} V${H-6} Z" fill="rgba(127,154,106,.18)"/><path d="${path}" fill="none" stroke="var(--sage)" stroke-width="2"/><text x="${W-8}" y="${Y(ad.length)-4}" text-anchor="end" class="pft">${ad.length} records</text><text x="8" y="${H}" class="pft">${pfDay(pts[0][0])}</text><text x="${W-8}" y="${H}" text-anchor="end" class="pft">${pfDay(new Date(t1-864e5).toISOString())}</text></svg>
 `;
 }
+/* ---------- Person page › 5. How the line holds (the proof line) ----------
+   One row per generation from the immigrant down to the compiler: grade frame, record count, a timeline of every dated
+   record on one 1610–2000 scale, and a wash coloured by where each person lived, shifting at each move.
+   Living people sit below a line with no dates, records or places. */
+const PLA=[['li','Long Island & New York','#2b5ea7',/^(gravesend|flatlands|flushing|brooklyn|southold|southampton|jamaica|flatbush|oysterbay|newamsterdam|statenisland|yonkers|westchesterny)$/],
+ ['ne','New England','#2f7f9a',/^(salem|lynn|portsmouthri|newportri|dovernh|wenham|falmouthma|maldenma)$/],
+ ['mt','Middletown','#7d55c7',/^(middletown|mtvillage|mt1678|portlandpt|navesink|navesinkhighlands|shoal|wakecake|throck|highpoint|poplar|keyport|matawan|holmdel|lincroft)$/],
+ ['sh','Shrewsbury','#c43d7a',/^(shrewsbury|bordenmill|southriverhead|friendsmh|ironworks|tinton|eatontown|oceanport|whalepond|longbranch|littlesilver|redbank|rumson|deal|oceantwp|hockhockson|coltsneck|pinebrook)$/],
+ ['fh','Freehold','#7a5a40',/^(freehold|court|greatmeadow|pesaq|burnt|smithburg|millstone|clarksburg|wickatunk|manalapan|spotswood|imlaystown|doctors|crosswicks|upperfreehold|yellowmh|prospertown|wrightsville|washingtonmer|cranbury)$/],
+ ['me','Howell & the Metedeconk','#4a6b8a',/^(southard|miery|clayton|brewer|harmony|adelphia|longbrook|marshbog|yellowbrook|millbrook-howell|squankum|farmingdale|threecorner|nbmet|sbmet|metedeconk|jackson|lakewood|howell|howell-east|ridgeave|jinewman|wall|pollypod)$/],
+ ['sr','The shore','#d8b48a',/^(ptpleasant|headbay|manasouth|manasquan|brielle|springlake|wreckpond|jumping|sharkriver|neptune|neptune7th|oceanrd|asburypark|brick|hance1685a|hance1685b)$/],
+ ['pi','The Pines & Ocean County','#8f7aa0',/^(cedarcreek|forkedriver|kettlecreek|cranberryinlet|hurricane|wrangle|cabin|tomsriver|dover|stafford|oldshoreroad|barnegat)$/],
+ ['wj','West Jersey & beyond','#b0563e',/./]];
+const plArea=pl=>{ if(!pl) return null; const a=PLA.find(x=>x[3].test(pl)); return a?a[0]:null; };
+const plCol=a=>{ const x=PLA.find(z=>z[0]===a); return x?x[2]:'#9a958a'; };
+const plName=a=>{ const x=PLA.find(z=>z[0]===a); return x?x[1]:''; };
+/* where a person lived, as [[area],[year,area],…]: from the records that place their home, outliers dropped */
+function plMoves(p){
+  const b=yr(p.b), d=yr(p.d); let ev=[];
+  const take=rs=>rs.forEach(r=>{ const y=yr(r.sd), a=plArea(r.pl); if(y&&a&&(!b||y>=b-1)&&(!d||y<=d+1)) ev.push([y,a]); });
+  take(pfHomes(p.id)); if(!ev.length) take((p.rec||[]).map(x=>R[x]).filter(Boolean));
+  const ba=plArea(p.bpl); if(ba&&b) ev.push([b,ba,1]);
+  if(!ev.length) return null;
+  /* an area counts only with two or more home records there, unless it is the only area known */
+  const cnt={}; ev.forEach(e=>cnt[e[1]]=(cnt[e[1]]||0)+1);
+  if(Object.keys(cnt).length>1){ const keep=ev.filter(e=>cnt[e[1]]>=2); if(keep.length) ev=keep; else { const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]; ev=ev.filter(e=>e[1]===top); } }
+  ev.sort((x,y)=>x[0]-y[0]);
+  /* one area per decade (the one with most records there), so back-and-forth land holdings don't flicker */
+  const dec=new Map(); ev.forEach(([y,a])=>{ const k=Math.floor(y/10); if(!dec.has(k)) dec.set(k,{c:{},y0:y,y1:y}); const o=dec.get(k); o.c[a]=(o.c[a]||0)+1; o.y1=y; });
+  let seg=[], last=null; for(const [k,o] of [...dec].sort((x,y)=>x[0]-y[0])){ const a=Object.keys(o.c).sort((x,y)=>o.c[y]-o.c[x]||(x===last?-1:y===last?1:0))[0]; last=a;
+    const s=seg[seg.length-1]; if(s&&s.a===a){ s.n++; s.y1=o.y1; } else seg.push({a,n:1,y0:o.y0,y1:o.y1}); }
+  for(let k=1;k<seg.length-1;k++) if(seg[k].n===1&&seg[k-1].a===seg[k+1].a){ seg[k-1].y1=seg[k+1].y1; seg[k-1].n+=seg[k+1].n+1; seg.splice(k,2); k--; }
+  const m=seg;
+  return m.map((s,i)=>i?[Math.round((m[i-1].y1+s.y0)/2),s.a]:[s.a]);
+}
+/* the chain shown: the line up from this person to its founder (father first, or the chosen parent), then down to the compiler */
+function plChain(id,first){
+  const root=refId(), up=[], down=[];
+  let x=id, step=0; while(x){ up.unshift(x); const ps=(P[x].par||[]).filter(q=>P[q]); if(!ps.length) break;
+    const pick=step===0&&first&&ps.includes(first)?first:(ps.find(q=>sex(q)===1)||ps[0]); x=pick; step++; if(up.length>40) break; }
+  if(root&&root!==id){ const prev=new Map([[root,null]]), q=[root];
+    while(q.length){ const a=q.shift(); if(a===id) break; for(const pa of (P[a].par||[])) if(P[pa]&&!prev.has(pa)){ prev.set(pa,a); q.push(pa); } }
+    if(prev.has(id)){ let c=prev.get(id); while(c){ down.push(c); c=prev.get(c); } } }
+  return up.concat(down);
+}
+const plTier=c=>{ c=String(c||''); return /^high/i.test(c)?'o':/^medium/i.test(c)?'m':'c'; };
+function plSvg(id,first){
+  const ch=plChain(id,first), n=ch.length; if(n<2) return '';
+  const rows=ch.map((c,i)=>{ const p=P[c], par=i?ch[i-1]:null;
+    const g=par?strLnk(c,par):null, mv=p.living?null:plMoves(p);
+    const recs=p.living?[]:(p.rec||[]).map(x=>R[x]).filter(Boolean);
+    return {c,p,par,lv:g?g.lv:'top',mv,recs,eb:par?((p.eb||{})[par]||null):null}; });
+  const RH=38,LH=20,W=380,T=4,TX0=176,TX1=372,Y0=1610,Y1=2000, tx=y=>TX0+(Math.max(Y0,Math.min(Y1,y))-Y0)/(Y1-Y0)*(TX1-TX0);
+  const IH=n*RH+(n-1)*LH, H=T+IH+22, yOf=i=>T+i*(RH+LH);
+  const lastDead=rows.reduce((k,r,i)=>r.p.living?k:i,-1), wBot=lastDead>=0?yOf(lastDead)+RH+(lastDead<n-1?LH/2:0):T;
+  const fc=lv=>lv==='top'?'#8a8275':(SC[lv]||'#8a8275'), cl=v=>Math.min(1,Math.max(0,v)).toFixed(3);
+  let defs=`<linearGradient id="plv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff"/><stop offset=".58" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="plc"><rect x="0" y="${T}" width="${W}" height="${Math.max(0,wBot-T)}" rx="10"/></clipPath>`, base='', bands='';
+  rows.forEach((r,i)=>{ if(i>lastDead||!r.mv) return; const mv=r.mv; let st=`<stop offset="0" stop-color="${plCol(mv[0][0])}"/><stop offset="${cl(TX0/W-.08)}" stop-color="${plCol(mv[0][0])}"/>`, prev=mv[0][0];
+    for(let k=1;k<mv.length;k++){ const [y,a]=mv[k], span=(prev==='me'&&a==='sr')?34:18; st+=`<stop offset="${cl(tx(y-span)/W)}" stop-color="${plCol(prev)}"/><stop offset="${cl(tx(y+span)/W)}" stop-color="${plCol(a)}"/>`; prev=a; }
+    st+=`<stop offset="1" stop-color="${plCol(prev)}"/>`;
+    const by=yOf(i)+RH/2-(RH+LH)*1.1, bh=(RH+LH)*2.2;
+    defs+=`<linearGradient id="plh${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${st}</linearGradient><mask id="plm${i}" maskUnits="userSpaceOnUse" x="0" y="${by}" width="${W}" height="${bh}"><rect x="0" y="${by}" width="${W}" height="${bh}" fill="url(#plv)"/></mask>`;
+    base+=`<rect x="0" y="${yOf(i)-LH/2}" width="${W}" height="${RH+LH}" fill="url(#plh${i})" opacity=".6"/>`;
+    bands+=`<rect x="0" y="${by}" width="${W}" height="${bh}" fill="url(#plh${i})" opacity=".55" mask="url(#plm${i})"/>`; });
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="plsvg" role="img" aria-label="The line from ${esc(P[ch[0]].n)} to ${P[ch[n-1]].living?'the living generations':esc(P[ch[n-1]].n)}, with proof grades, records over time and where each generation lived"><defs>${defs}</defs><g clip-path="url(#plc)">${base}${bands}</g>`;
+  if(lastDead<n-1&&lastDead>=0) s+=`<line x1="0" y1="${wBot}" x2="${W}" y2="${wBot}" stroke="var(--muted)" stroke-width="1.2"/>`;
+  rows.forEach((r,i)=>{ const y=yOf(i); s+=`<rect x="8" y="${y}" width="${W-16}" height="${RH}" rx="8" fill="var(--paper)" fill-opacity="${r.p.living?.96:.84}" stroke="${fc(r.lv)}" stroke-width="${r.c===id?2.6:1.8}"/>`; });
+  rows.forEach((r,i)=>{ if(r.p.living||i>lastDead) return; const y=yOf(i); for(let yr0=1650;yr0<=1950;yr0+=50) s+=`<line x1="${tx(yr0)}" y1="${y+4}" x2="${tx(yr0)}" y2="${y+RH-4}" stroke="var(--line)" stroke-width=".6"/>`; });
+  rows.forEach((r,i)=>{ if(!i) return; const y1=yOf(i-1)+RH, y2=yOf(i), my=(y1+y2)/2, col=fc(r.lv), da=SD[r.lv]?` stroke-dasharray="${SD[r.lv]}"`:'';
+    s+=`<line x1="22" y1="${y1}" x2="22" y2="${y2}" stroke="var(--paper)" stroke-width="6"/><line x1="22" y1="${y1}" x2="22" y2="${y2}" stroke="${col}" stroke-width="3"${da}/>`;
+    if(r.p.living||r.lv==='documented') return;
+    const e=r.eb, lab=(LVL[r.lv]||'').replace(/^./,m=>m.toUpperCase()), tw=(e&&e.r!=null?76:0)+lab.length*6.2+12;
+    s+=`<g class="pllk" data-i="${i}" onclick="plTap(this)"><rect x="38" y="${my-7.5}" width="${tw}" height="15" rx="7.5" fill="var(--paper)" fill-opacity=".94"/>`;
+    if(e&&e.r!=null) [e.r,e.p,e.s].forEach((v,j)=>{ if(v==null) return; const x=44+j*24; s+=`<rect x="${x}" y="${my-2.5}" width="21" height="5" rx="1.5" fill="var(--line)"/><rect x="${x}" y="${my-2.5}" width="${2.1*v}" height="5" rx="1.5" fill="${v>=7?'var(--sage)':v>=4?'var(--amber)':'var(--red)'}"/>`; });
+    s+=`<text x="${e&&e.r!=null?118:44}" y="${my}" dominant-baseline="central" font-size="11" fill="var(--muted)">${esc(lab)}</text></g>`; });
+  rows.forEach((r,i)=>{ const y=yOf(i), cy=y+RH/2, p=r.p, me=r.c===id;
+    s+=`<g class="plrow" onclick="go('p-${r.c}')"><rect x="8" y="${y}" width="${W-16}" height="${RH}" fill="transparent"/><circle cx="22" cy="${cy}" r="11" fill="var(--paper)" stroke="${fc(r.lv)}" stroke-width="1.5"/><text x="22" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="var(--muted)">${p.G?'G'+p.G:''}</text>`;
+    if(p.living) s+=`<text x="40" y="${cy}" dominant-baseline="central" font-size="13.5" font-weight="600" fill="var(--ink)">Living</text>`;
+    else{ const nm=p.n.length>21?p.n.replace(/^(\S+) (\S+) (.+)$/,(a,f,m,l)=>`${f} ${m[0]}. ${l}`):p.n;
+      s+=`<text x="40" y="${y+13}" dominant-baseline="central" font-size="13.5" font-weight="${me?700:600}" fill="${me?'var(--clay)':'var(--ink)'}">${esc(nm)}</text><text x="40" y="${y+28}" dominant-baseline="central" font-size="11" fill="var(--muted)">${esc(years(p))} · ${r.recs.length} rec.</text>`;
+      const b=yr(p.b), d=yr(p.d); if(b||d) s+=`<rect x="${tx(b||d-60)}" y="${cy-6}" width="${Math.max(2,tx(d||b+60)-tx(b||d-60))}" height="12" rx="3" fill="var(--paper)" stroke="var(--muted)" stroke-width=".5"/>`;
+      r.recs.forEach(x=>{ const yy=yr(x.sd); if(!yy||yy<Y0||yy>Y1) return; const t=plTier(x.conf); s+=`<line x1="${tx(yy)}" y1="${cy-5}" x2="${tx(yy)}" y2="${cy+5}" stroke="${t==='o'?'#2f6b35':t==='m'?'#5f9a4a':'#8a8275'}" stroke-width="1.4" opacity=".9"/>`; }); }
+    s+=`</g>`; });
+  [1650,1750,1850,1950].forEach(y=>{ s+=`<text x="${tx(y)}" y="${T+IH+12}" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="var(--muted)">${y}</text>`; });
+  PLROWS=rows; return s+'</svg>';
+}
+let PLROWS=[];
+function plTap(el){ const r=PLROWS[+el.dataset.i]; if(!r) return; const e=r.eb||{}, box=document.getElementById('plinfo'); if(!box) return;
+  const parts=[[e.r,'Records',e.rn],[e.p,'Place',e.pn],[e.s,'Story',e.sn]].filter(x=>x[0]!=null);
+  box.innerHTML=`<b>${esc(r.p.n)} ← ${esc(P[r.par].n)}</b> · ${esc(LVL[r.lv]||'')}${parts.length?parts.map(([v,l,t])=>`<div class="pfr" style="margin-top:6px"><span>${l}</span>${pfBar(v)}<span>${v}</span></div>${t?`<div class="tiny muted">${esc(t)}</div>`:''}`).join(''):'<div class="tiny muted" style="margin-top:4px">Not yet rated in the workbooks.</div>'}`; box.style.display='block'; }
+/* the closed bar: one square per generation, filled with where they lived, outlined in the link's grade */
+function plStrip(id,first){
+  const ch=plChain(id,first); if(ch.length<2) return '';
+  let worst=null; ch.forEach((c,i)=>{ if(!i||P[c].living) return; const g=strLnk(c,ch[i-1]); if(!worst||(SW[g.lv]??0)<(SW[worst.lv]??0)) worst={c,lv:g.lv,par:ch[i-1]}; });
+  const sq=ch.map((c,i)=>{ const p=P[c], g=i?strLnk(c,ch[i-1]).lv:'top', mv=p.living?null:plMoves(p), f=mv?plCol(mv[mv.length-1][1]||mv[mv.length-1][0]):'var(--line)';
+    return `<span class="plsq${c===id?' me':''}" style="background:${f};border-color:${g==='top'?'#8a8275':(SC[g]||'#8a8275')}"></span>`; }).join('');
+  return `<div class="plstrip">${sq}</div><div class="tiny muted">${ch.filter(c=>!P[c].living).length} generations · ${esc(P[ch[0]].n)} to ${esc(P[ch.filter(c=>!P[c].living).pop()].n)}${worst?` · weakest link: <b>${esc(P[worst.c].n)} ← ${esc(P[worst.par].n)}</b>, ${esc(LVL[worst.lv]||'')}`:''}</div>`;
+}
+function plSection(p){
+  if(p.living) return '';
+  const ps=(p.par||[]).filter(q=>P[q]).sort((a,b)=>(sex(a)===2)-(sex(b)===2));
+  const deep=ps.filter(q=>(P[q].par||[]).some(z=>P[z])), opts=deep.length?deep:ps;
+  const first=PLPICK[p.id]&&opts.includes(PLPICK[p.id])?PLPICK[p.id]:(opts[0]||null);
+  if(plChain(p.id,first).length<2) return '';
+  const chips=opts.length>1?`<div class="plchips">${opts.map(q=>{ let x=q,top=q; while(x){ top=x; const pp=(P[x].par||[]).filter(z=>P[z]); x=pp.find(z=>sex(z)===1)||pp[0]; }
+      return `<button class="chip${q===first?' on':''}" onclick="event.stopPropagation();PLPICK['${p.id}']='${q}';plRedraw('${p.id}')">${sex(q)===1?'Father':'Mother'}’s line · to ${esc(P[top].n)}</button>`; }).join('')}</div>`:'';
+  const areas=[...new Set(plChain(p.id,first).flatMap(c=>{ const m=P[c].living?null:plMoves(P[c]); return m?m.map(x=>x[1]||x[0]):[]; }))];
+  const key=`<div class="plkey"><b>Places</b>${areas.map(a=>`<span><i style="background:${plCol(a)}"></i>${esc(plName(a))}</span>`).join('')}</div>
+    <div class="plkey"><b>Records</b><span><i style="width:3px;background:#2f6b35"></i>Original</span><span><i style="width:3px;background:#5f9a4a"></i>Medium</span><span><i style="width:3px;background:#8a8275"></i>Compiled</span></div>`;
+  return `<div id="plsec">${chips}<button class="plbar" onclick="document.getElementById('plsec').classList.toggle('open')">${plStrip(p.id,first)}<span class="plmore">Show the line <span class="plar">▾</span></span></button>
+    <div class="plbody">${key}${plSvg(p.id,first)}<div id="plinfo" class="note small" style="display:none"></div><div class="tiny muted" style="margin-top:6px">Each row is a generation, framed in the grade of its link to the parent above, with every dated record on one time line. The wash shows where they lived and shifts at each move. Tap a name to open that person, or a grade between rows for the ratings behind it.</div></div></div>`;
+}
+const PLPICK={};
+function plRedraw(id){ const el=document.getElementById('plsec'); if(!el) return; const open=el.classList.contains('open'); el.outerHTML=plSection(P[id]); if(open) document.getElementById('plsec').classList.add('open'); }
+function plGo(){ const el=document.getElementById('plsec'); if(!el) return; el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'start'}); }
+
 function proofCard(p){
   if(p.living) return '';
   const pf=p.pf||{}, T=p.top||{}, par=(p.par||[]).filter(x=>P[x]).sort((a,b)=>(sex(a)===2)-(sex(b)===2));
@@ -3817,6 +3940,7 @@ function proofCard(p){
     ${q(2,`Is this the right ${who}?`,(p.rs&&p.rs.length?pfMeter(rp.s,'Right person',esc(rp.txt)):`<div class="pfm"><div class="pfmh"><b>Right person</b><span class="muted">Not yet researched</span></div><div class="small">From the online family tree only. No workbook has tested this person yet, so there is nothing to score.</div></div>`)+`<div class="pfopen">${rv}${rests}${webB}</div>`)}
     ${q(3,`Where was ${who} through life?`,(pl?`<div class="small pfintro">Each decade of ${who}’s adult life (${pl.start}–${pl.end}) counts once a record made at the time places ${sex(p.id)===2?'her':'him'} somewhere. A decade known only from a later record looking back counts half.</div>`+pfMeter(pl.s,'Life placed',placedTxt,warn):`<div class="pfm"><div class="pfmh"><b>Placed through life</b><span class="muted">Not yet placed</span></div><div class="small">No dated records yet place ${who} through ${hs} adult life.</div></div>`)+`<div class="pfopen">${mapd.replace('<div class="pfh">On the map</div>','<div style="height:6px"></div>')}</div>`)}
     ${q(4,'How the case grew',`<div class="pfopen">${(pfGrow(p)+bh).replace('<div class="pfh">How the case grew</div>','')}</div>`)}
+    ${(()=>{const x=plSection(p);return x?q(5,'How the line holds',x):'';})()}
   </div>`;
 }
 /* the workbooks' checks of the online tree: research notes for the compiler, folded away at the foot of the page */
@@ -3876,7 +4000,7 @@ function vPerson(id){
   const recs=(p.rec||[]).map(x=>R[x]).filter(Boolean).sort((a,b)=>String(a.sd).localeCompare(String(b.sd)));
   app.innerHTML=topBar(p.living?'Living relative':p.n,true)+`<div class="wrap">
    <div class="card">${portrait(p)}<div class="pname">${esc(p.n)}${gtag(p)}</div>${facts}${flag}${relLine(id)}
-     <div class="btns"><button class="btn fill" onclick="TREEP='${id}';go('chart-${id}')">Tree</button><button class="btn" onclick="TREEP='${id}';go('anc-${id}')">Ancestors list</button><button class="btn" onclick="go('desc-${id}')">Descendants</button>${pmapCount(id)?`<button class="btn" onclick="go('pmap-${id}')">📍 Map</button>`:''}${p.you?'<button class="btn" onclick="go(\'me\')">Edit my line</button>':''}</div>${(typeof LIVES!=='undefined'?LIVES:[]).filter(L=>L.pid===id).map(L=>`<button class="biobtn" onclick="go('life-${L.k}')"><span>📖 Read ${esc(firstName(p))}’s story</span><span class="small">${esc(L.t)} ›</span></button>`).join('')}</div>
+     <div class="btns"><button class="btn fill" onclick="TREEP='${id}';go('chart-${id}')">Tree</button>${pmapCount(id)?`<button class="btn" onclick="go('pmap-${id}')">📍 Map</button>`:''}${!p.living&&plChain(id).length>1?`<button class="btn" onclick="plGo()">Proof line</button>`:''}<button class="btn" onclick="TREEP='${id}';go('anc-${id}')">Ancestors list</button>${p.you?'<button class="btn" onclick="go(\'me\')">Edit my line</button>':''}</div>${(typeof LIVES!=='undefined'?LIVES:[]).filter(L=>L.pid===id).map(L=>`<button class="biobtn" onclick="go('life-${L.k}')"><span>📖 Read ${esc(firstName(p))}’s story</span><span class="small">${esc(L.t)} ›</span></button>`).join('')}</div>
    ${IMGS[id]?IMGS[id].map(im=>`<div class="card"><img class="photo-hero" src="${im.src}" alt=""><div class="figcap">${esc(im.cap)}</div></div>`).join(''):''}
    ${proofCard(p)}
    ${docsCard(p)}

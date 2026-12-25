@@ -2401,8 +2401,8 @@ function vHome(){
       <button onclick="rState={q:'',f:'',t:'',fs:[],ts:[],yr:'',sort:rState.sort||'old',map:false,dl:true,img:false,lim:60,pp:'',nw:false};go('records')"><b>${nRec.toLocaleString()}</b><span>records</span>${nRecNew?`<i>+${nRecNew}</i>`:''}</button>
       <button onclick="pState={q:'',f:'all',lim:80};go('people')"><b>${nPeople.toLocaleString()}</b><span>people</span></button>
     </div>
-    ${homeNew()}
     ${homeRiv()}
+    ${homeNew()}
      <div class="card homemap fr fr3" onclick="goStoryMap()"><div class="skick">WHERE IT ALL HAPPENED</div><div class="hmt">The families’ road</div>
       <div class="hmbox">${smapSvg()}<span class="smapen">Follow the road ›</span></div>
       <div class="small" style="margin-top:8px">Three centuries in one journey: from the Dutch and English villages at the western end of Long Island, across the bay to the new Monmouth settlements, inland through Middletown and Freehold to the Crosswicks country, south into the pine woods along the Metedeconk, and at last east to the shore at Point Pleasant. Side roads bring in the families who married into the line along the way.</div></div>

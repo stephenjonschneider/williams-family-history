@@ -2412,7 +2412,7 @@ function vHome(){
       <button onclick="pState={q:'',f:'all',lim:80};go('people')"><b>${nPeople.toLocaleString()}</b><span>people</span></button>
     </div>
     ${homeRiv()}
-    ${homeNew()}
+    ${homeMapNames()}
      <div class="card homemap fr fr3" onclick="goStoryMap()"><div class="skick">WHERE IT ALL HAPPENED</div><div class="hmt">The families’ road</div>
       <div class="hmbox">${smapSvg()}<span class="smapen">Follow the road ›</span></div>
       <div class="small" style="margin-top:8px">Three centuries in one journey: from the Dutch and English villages at the western end of Long Island, across the bay to the new Monmouth settlements, inland through Middletown and Freehold to the Crosswicks country, south into the pine woods along the Metedeconk, and at last east to the shore at Point Pleasant. Side roads bring in the families who married into the line along the way.</div></div>
@@ -6172,6 +6172,11 @@ function genHead(p,prev){ if(pState.f!=='dl'||!p.G||(prev&&prev.G===p.G)) return
     return r; }; })();
 /* home: what changed lately */
 const WHATSNEW={d:'2026-12-25',items:[['The Clevenger line has been redrawn: Jonathan is ruled out as William’s father, and John of New Hanover is now the working choice','help'],['A new family joins the line: the Horners, from Yorkshire to Burlington County by the 1680s','p-p9652'],['Isaac Horner’s 1763 will names his daughter Mary, “wife to John Clevenger”','r-CL-0251'],['Henry H. and Harriet Wolcott traded their Metedeconk woodland for a house by Brown’s Point in 1851','r-WO-0902'],['Peter S. Wolcott is shown to be a son of John Wolcott, by the division of 1844','p-p9660']]};
+/* main page: names that open the same map as the Map button on a person's own page (the person and close family) */
+const MAPNAMES=['p657','p1135','p1060','p649','p1304','p282','p36','p31','p49','p18','p30','p8','p14','p5','p4','p2'];
+function homeMapNames(){ const L=MAPNAMES.map(i=>P[i]).filter(p=>p&&!p.living&&pmapCount(p.id)).sort((a,b)=>(yr(a.b)||a.be||0)-(yr(b.b)||b.be||0)); if(!L.length) return '';
+  const nm=p=>String(p.n).replace(/^(\S+) (?!Van\b|De\b)([A-Z])[a-z]+ (\S+)$/,'$1 $2. $3');
+  return `<div class="hnew hmn"><div class="hmnh"><div class="skick">FIND THEM ON THE MAP</div><button class="hmnx" onclick="go('people')">Everyone ›</button></div><div class="hmnt">Tap a name to see their places and close family.</div><div class="hmng">${L.map(p=>`<button onclick="go('pmap-${p.id}')" title="${esc(years(p))}"><i style="--c:${rivCol(p)}"></i>${esc(nm(p))}</button>`).join('')}</div></div>`; }
 function homeNew(){ const N=D.records.filter(isNew), fresh=(Date.now()-Date.parse(WHATSNEW.d+'T00:00:00'))<14*864e5; if(!N.length&&!fresh) return '';
   const by={}; N.forEach(r=>by[r.f]=(by[r.f]||0)+1); const d=new Date(WHATSNEW.d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   return `<div class="hnew"><div class="skick">WHAT’S NEW · ${d.toUpperCase()}</div>${N.length?`<h3>${N.length.toLocaleString()} records added in the last five days</h3><div class="hnf">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([f,n])=>`<button class="chip sm" onclick="rState={q:'',f:'',t:'',fs:['${f}'],ts:[],yr:'',sort:'add',map:false,dl:false,img:false,lim:60,pp:'',nw:true};go('records')">${esc(fname(f))} <span class="muted">${n}</span></button>`).join('')}</div>`:''}${fresh?`<ul>${WHATSNEW.items.filter(x=>x[1].slice(0,2)!=='p-'||P[x[1].slice(2)]).map(([t,g])=>`<li onclick="go('${g}')"><span>${esc(t)}</span></li>`).join('')}</ul>`:''}</div>`; }
@@ -6412,6 +6417,7 @@ html.dark .pf2 .pfqh{background:#284860!important;color:#f4ede0!important}html.d
 .pf2 .pfq>.prow:nth-child(2){border-top:0!important;padding-top:0}
 
 .flsur[hidden]{display:none!important}
+.hmnt{font-size:14px;color:var(--muted);margin:2px 0 4px}.hmnh{display:flex;justify-content:space-between;align-items:center}.hmnx{background:none;border:0;padding:4px 0;font:inherit;font-size:14px;font-weight:600;color:var(--nvt);cursor:pointer}.hmng{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:0 6px}.hmng button{display:inline-flex;align-items:center;background:none;border:0;padding:4px 0;margin:0;font:inherit;font-size:14px;line-height:1.4;color:var(--ink);cursor:pointer;white-space:nowrap}.hmng i{width:11px;height:11px;border-radius:50%;margin-right:6px;flex:none;background:var(--c)}
 .chartbar #zo,.chartbar #zi{width:32px}.chartbar #zf{padding:0 8px!important}.chartbar #dep{font-size:13px;padding-left:9px;padding-right:24px;min-width:0}.shcode{margin-left:auto;font-size:13px!important;padding-left:9px!important;padding-right:9px!important;white-space:nowrap;background:var(--nv)!important;color:#fff!important;border-color:var(--nv)!important}
 .shtab{border-collapse:collapse;width:100%}.shtab td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top;font-size:14px}.shtab td:first-child{width:44px}.shtab i{display:block;width:32px;height:26px;border-radius:7px;background:#f6f2ea;overflow:hidden;margin-top:2px}.shtab u{display:block;width:100%;height:100%;opacity:.58}.shoff{opacity:.45}
 html.dark .shtab i{background:#1a1917}html.dark .shtab u{opacity:.5}

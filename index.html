@@ -1969,7 +1969,7 @@ applyMe(); applyGen();
   P.wkids={id:'wkids',n:'The Williams children',par:[D.anchor].concat(ma?[ma]:[]),sp:[],ch:[],virt:1,group:1,b:'1890',src:[]}; })();
 function viewer(){ return !!(ME&&ME.you&&P[ME.you]); }
 function refId(){return (ME&&ME.you&&P[ME.you])?ME.you:D.root}
-function refName(){return (ME&&ME.you&&P[ME.you])?'you':'the compiler (G1)'}
+function refName(){return (ME&&ME.you&&P[ME.you])?'you':'the living generation (G1)'}
 
 /* ---------- relationships ---------- */
 const FEM=new Set('mary sarah elizabeth catherine catharine katherine ann anna anne hannah rebecca lydia phebe phoebe margaret jane rachel martha susannah susanna deborah abigail esther hester alice amelia emma eliza ruth mercy patience deliverance meribah joan jone violet clementine harriet helena eleanor ellenor neeltje hilletje geertje marytje jannetje annetje lucretia lucinda josephine luetta clara lucy edna ella ida phebe cornelia ruhama isabella pelina emeline eunice evelina viola nancy minnie sadie alice alfretta matilda charlotte luanna mabel ladonna mavis caroline julia jemima zilpha anstes agnesia barbara cathrine catherina elisabetha milly rhoda sophia nelly polly betsey betsy fanny frances charity huldah keziah naomi priscilla dorothy grace lettie letty amy olive bertha florence hattie ellen helen louisa julahann trenie lilda sadie'.split(' '));
@@ -2004,12 +2004,12 @@ function relation(b){ const a=refId(); if(!P[b]) return null;
   const r=blood(a,b); if(r) return {k:r==='yourself'?'self':'blood',t:r};
   for(const [s] of (P[b].sp||[])){ if(!P[s]) continue; const r2=blood(a,s); if(r2) return r2==='yourself'?{k:'spouseself'}:{k:'spouse',t:r2}; }
   return null;}
-function relLine(id){const r=relation(id); if(!r) return ''; const you=refName()==='you'; const who=you?'your':'the compiler\u2019s';
-  let t; if(r.k==='self') t=`<b>This is ${you?'you':'the compiler'}.</b>`;
-  else if(r.k==='spouseself') t=`<b>${you?'Your':'The compiler\u2019s'} spouse</b>`;
-  else if(r.k==='spouse') t=`Spouse of ${who} <b>${esc(r.t)}</b>`;
-  else t=`${you?'Your':'The compiler\u2019s'} <b>${esc(r.t)}</b>`;
-  return `<div class="rel">${t}${you?'':' <span class="muted small">· <a href="#me">show relationships to me instead</a></span>'}</div>`; }
+function relLine(id){const r=relation(id); if(!r) return ''; const you=refName()==='you', LG='the living generation';
+  let t; if(r.k==='self') t=you?'<b>This is you.</b>':'<b>The living generation</b>';
+  else if(r.k==='spouseself') t=you?'<b>Your spouse</b>':`<b>Spouse</b> in ${LG}`;
+  else if(r.k==='spouse') t=you?`Spouse of your <b>${esc(r.t)}</b>`:`Spouse of ${/^(8|11|18|a|u)/.test(r.t)?'an':'a'} <b>${esc(r.t)}</b> of ${LG}`;
+  else t=you?`Your <b>${esc(r.t)}</b>`:`<b>${esc(r.t.charAt(0).toUpperCase()+r.t.slice(1))}</b> of ${LG}`;
+  return `<div class="rel">${t}${you?'':' <span class="muted small">· <a href="#me">count from me instead</a></span>'}</div>`; }
 /* ---------- ui helpers ---------- */
 const app=document.getElementById('app');
 /* dark mode: the page's colour rules are switched by the generated #darkcss sheet; colours written inline in a page are switched here */
@@ -2298,7 +2298,7 @@ function vStr(f){
   const row=(id,muted)=>{const p=P[id]; const b=band(p.sc);
     if(id===WK) return `<div class="srow mute" onclick="go('p-${D.anchor}')"><span class="sg" style="background:#bbb">G${sgv(p)}</span><div class="sn"><div class="t">The Williams children</div><div class="s">Thomas and Mary’s sons and daughters, born 1880s–1900s</div></div><span class="chev">›</span></div>`;
     return `<div class="srow${muted?' mute':''}${id===STRHL?' shl':''}" onclick="go('p-${id}')"><span class="sg" style="background:${b?b.color:'#bbb'}">G${sgv(p)}</span>
-      <div class="sn"><div class="t">${esc(ME&&ME.you&&id===ME.you?'You':(!(ME&&ME.you&&P[ME.you])&&id===D.root?'The compiler':(p.living?'Living':p.n)))}${p.flag?' <span class="badge flag" style="font-size:10.5px">needs proof to child</span>':''}</div><div class="s">${esc(years(p))}${p.sc!=null&&!p.living?` · support ${p.sc}/100`:''}</div></div><span class="chev">›</span></div>`;};
+      <div class="sn"><div class="t">${esc(ME&&ME.you&&id===ME.you?'You':(!(ME&&ME.you&&P[ME.you])&&id===D.root?'Living generation':(p.living?'Living':p.n)))}${p.flag?' <span class="badge flag" style="font-size:10.5px">needs proof to child</span>':''}</div><div class="s">${esc(years(p))}${p.sc!=null&&!p.living?` · support ${p.sc}/100`:''}</div></div><span class="chev">›</span></div>`;};
   const con=(child,muted,par)=>{const L=lnk(child,par); return `<div class="scon${muted?' mute':''}"><svg width="34" height="34"><line x1="17" y1="0" x2="17" y2="34" stroke="${SC[L.lv]}" stroke-width="4" ${SD[L.lv]?`stroke-dasharray="${SD[L.lv]}"`:''} stroke-linecap="round"/></svg>${descOn(child,par)?`<span class="sibwrap">${badge(L.lv,L.s)}<button class="sibtag" title="Descent rule" onclick="descPop('${child}','${par}',event)">Descent<br>rule</button></span>`:sibOn(child,L.lv,par)?`<span class="sibwrap">${badge(L.lv,L.s)}<button class="sibtag" title="Sibling rule" onclick="sibPop('${child}',event)">Sibling<br>rule</button></span>`:badge(L.lv,L.s)}${L.lv==='user'?(L.note?`<span class="snote">${esc(L.note)}</span>`:''):evBars(child,par)}</div>`;};
   let h=''; all.forEach((id,i)=>{ const muted=i>=nUp; if(i>0) h+=con(id,i>nUp-1&&i>=nUp,all[i-1]); if(i===nUp) h=h; h+=(i===nUp?`<div class="sjoin">Below: the line continues down to ${viewer()?'you':'the Williams children'}</div>`:'')+row(id,muted); });
   app.innerHTML=topBar('Strength of each line',true)+`<div class="wrap">
@@ -2449,7 +2449,7 @@ function keyOpen(){ keyClose(); const k=document.createElement('div'); k.id='key
    ${keySample()}
    <div class="kssec">Support for the person</div><div class="bandkey">${keyBands()}</div>
    <div class="kssec">Proof of the link to their parents</div><div class="legend">${keyGrades()}</div>
-   <div class="tiny muted" style="margin:4px 0 8px"><span class="gtag" style="margin-left:0">G7</span> counts generations up from ${ME&&ME.you?'you (G1)':'the compiler (G1)'}. Tap any mark to list the direct-line people who carry it.</div>
+   <div class="tiny muted" style="margin:4px 0 8px"><span class="gtag" style="margin-left:0">G7</span> counts generations up from ${ME&&ME.you?'you (G1)':'the living generation (G1)'}. Tap any mark to list the direct-line people who carry it.</div>
    <a class="ksmore" onclick="keyClose();goMarks()">Read the full explanation ›</a></div>`;
   document.body.appendChild(k); requestAnimationFrame(()=>k.classList.add('on')); document.addEventListener('keydown',keyEsc);
   k.querySelectorAll('.kspanel .tapk').forEach(el=>el.addEventListener('click',()=>keyClose(),{capture:true})); }
@@ -2480,7 +2480,7 @@ function wbtn(on,cls,svg,t,s,extra){ return `<button class="wbtn ${cls}" onclick
 function ancNames(){ const m={}; Object.values(P).forEach(p=>{ if(!(p.G>1)||p.virt||p.living) return; const raw=surn(p); if(!raw) return; const s=surnC(raw); const o=m[s]=m[s]||{s,n:0,y:9999,G:99,v:new Set()}; o.n++; if(raw!==s&&raw.toLowerCase()!==s.toLowerCase()) o.v.add(raw); const b=yr(p.b)||yr(p.d); if(b&&b<o.y) o.y=b; if(p.G<o.G) o.G=p.G; });
   return Object.values(m).sort((a,b)=>b.n-a.n||a.s.localeCompare(b.s)); }
 function vNames(){ setTab('people'); const L=ancNames(); const nA=L.reduce((a,o)=>a+o.n,0);
-  app.innerHTML=topBar('Family names',true)+`<div class="wrap"><div class="card small">The ${L.length} surnames carried by ${ME&&ME.you?'your':'the compiler’s'} ${nA} named ancestors, most ancestors first. Tap a name to see everyone in the app who carries it, in all its spellings.</div>
+  app.innerHTML=topBar('Family names',true)+`<div class="wrap"><div class="card small">The ${L.length} surnames carried by ${ME&&ME.you?'your':'the living generation’s'} ${nA} named ancestors, most ancestors first. Tap a name to see everyone in the app who carries it, in all its spellings.</div>
    <div class="list">${L.map(o=>`<div class="row" onclick="pState={q:'',f:'all',sn:'${o.s.replace(/'/g,'')}',sv:'',lim:80};go('people')"><div class="main"><div class="t">${esc(o.s)}</div>${o.v.size?`<div class="s">also spelled ${esc([...o.v].join(', '))}</div>`:''}<div class="s">${o.n} ancestor${o.n>1?'s':''}${o.y<9999?' · from c.'+o.y:''} · nearest <span class="gtag" style="margin-left:2px">G${o.G}</span></div></div><span class="xgo" style="color:var(--clay);font-size:20px">›</span></div>`).join('')}</div></div>`; }
 /* ---------- Lives behind the records: personal stories, each with numbered sources ---------- */
 const LIVES=[
@@ -2572,7 +2572,7 @@ const LIVES=[
   `The last move west came in the spring of 1830. On 1 March, with Abraham just turned twenty-one, the whole family, together with the families of his stepmother's two daughters and their husbands, left the Indiana homestead in wagons pulled by ox teams, and Abraham drove one of them. In March they reached Macon County, Illinois, and built a log cabin on the north side of the Sangamon River, about ten miles west of Decatur. After a hard year of fever and the bitter Winter of the Deep Snow, Thomas and Sarah moved on to Coles County, where they lived the rest of their lives. Abraham struck out on his own, settling at New Salem in July 1831 and moving to Springfield as a new lawyer in April 1837. The boy whose family had left Freehold three generations before was President of the United States by 1861.[[10]][[11]][[12]]`,
   `He was curious about his roots. In 1848, as a congressman, he answered a letter from Solomon Lincoln of Hingham with all he knew: his grandfather had gone from Rockingham County, Virginia, to Kentucky about 1782. He then wrote to a Virginia cousin, David Lincoln, asking whether the family had come from Berks County, Pennsylvania, and whether they had been Quakers. He never learned that the line ran back through Freehold, Hannah Salter and the Bownes of Middletown.[[13]][[14]]`,
   `Abraham married Mary Todd at Springfield on 4 November 1842. Of their four sons, ${sp('p9214','Edward')}, ${sp('p9215','William')} and ${sp('p9216','Tad')} died young, and only ${sp('p9213','Robert')} lived to have children. Robert's three children had three children between them, and none of those had children of their own. The President's line ended when his great-grandson ${sp('p9225','Robert Todd Lincoln Beckwith')} died on Christmas Eve 1985.[[15]][[16]]`,
-  `<b>How he is a cousin of this family.</b> ${sp('p1292','William Bowne')} and his wife Ann, who came from Salem to Gravesend, had sons John and ${sp('p649','James')}. James and his wife Mary Stout were probably the parents of ${sp('p127','Samuel Bowne')} (he may instead have been their grandson, through their son ${sp('p9599','John')} the cordwainer). Samuel's daughter ${sp('p63','Catherine')} married ${sp('p79','John Layton')} and carried the Bowne blood down to the Laytons, the Williamses and everyone who uses this app. If Samuel was their son, John's daughter Sarah was his first cousin, and Hannah Salter Lincoln and Catherine Layton were second cousins, and Virginia John and the sons of John and Catherine Layton were third cousins, born in Monmouth a generation apart. Counting from the compiler, President Lincoln is a sixth cousin five times removed; for each generation younger, add one more “removed.” He shares no Stout or Grover blood with the family, only the Bownes.[[2]][[17]]`],
+  `<b>How he is a cousin of this family.</b> ${sp('p1292','William Bowne')} and his wife Ann, who came from Salem to Gravesend, had sons John and ${sp('p649','James')}. James and his wife Mary Stout were probably the parents of ${sp('p127','Samuel Bowne')} (he may instead have been their grandson, through their son ${sp('p9599','John')} the cordwainer). Samuel's daughter ${sp('p63','Catherine')} married ${sp('p79','John Layton')} and carried the Bowne blood down to the Laytons, the Williamses and everyone who uses this app. If Samuel was their son, John's daughter Sarah was his first cousin, and Hannah Salter Lincoln and Catherine Layton were second cousins, and Virginia John and the sons of John and Catherine Layton were third cousins, born in Monmouth a generation apart. Counting from the living generation, President Lincoln is a sixth cousin five times removed; for each generation younger, add one more “removed.” He shares no Stout or Grover blood with the family, only the Bownes.[[2]][[17]]`],
   src:[
    {t:'Papers of Abraham Lincoln: Lincoln, John (Virginia John)',u:'https://papersofabrahamlincoln.org/persons/LI47499'},
    {r:'BG-0735',t:'The Lincoln descent from John Bowne (compiler’s ahnentafel, checked against published sources)'},
@@ -2600,7 +2600,7 @@ const LIVES=[
   `His land reached well down the shore. He was one of the Navesink purchasers named in the warrant of 9 July 1685 for the Indian purchase at Manasquan, and every survey of his neighbours there, from 1685 to 1694, bounds on him.[[11]] On 4 November 1687 the Proprietors patented to “John Hance of Shrewsbury … yeoman” his 250 acres in five tracts on the Manasquan River, among the lots of the Allens, Tobias Hansen, Edmond Lafetra, William Lawrence and Joseph West.[[12]] He never lived there; it was an out-tract, still his in 1701. By 1690 he also held beach land at Barnegat and land at the head of Barnegat Bay by the Metedeconk.[[13]] In December 1706, an old man, he bought a tenth of one twenty-fourth share of East Jersey, a right to take up more land in the Proprietors’ future dividends.[[17]] <a href="#land-manasquan1685">Read The Manasquan Beach Company of 1685 ›</a>`,
   `On 12 March 1695/6 his daughter ${sp('p103','Elizabeth')}, written “Elizabeth Hance jr” to tell her from her mother, married ${sp('p118','John Worthley')} at the Friends’ meeting house in Shrewsbury. Her father and mother, her sister ${sp('p843','Judeth')} and her brother ${sp('p750','John')} all signed the certificate.[[14]][[15]] Six months later the new son-in-law took a nine-year-old apprentice before the county court, with John Hance sitting as one of the justices.[[16]]`,
   `John Hance made his will on 24 March 1707/8, “of Shrewsbury, yeoman.” He left his land in Shrewsbury and named his wife Elizabeth, his children John, ${sp('p624','Isaac')}, ${sp('p953','Mary Antrom')}, Elizabeth Worthly, Deborah Corleis and Judeth Hardman, and his old friend Tobias Hanson. Elizabeth and Isaac were his executors. The will was proved on 27 January 1710/11, and his personal estate came to £168 15s, nearly £48 of it in silver money, bills and bonds.[[18]] His sons kept the family on the land: in 1718 a new highway ran past John Hance’s house on the North River, near the road from the Quaker meeting house to Red Bank, and Isaac held land on the road from Rumson to the Falls.[[19]]`,
-  `Elizabeth’s son ${sp('p91','Richard Worthley')} was the father of ${sp('p48','Lydia Worthley')}, and her daughter ${sp('p23','Lydia Borden')} married ${sp('p15','Amos Wolcott')}. That makes John Hance the compiler’s 9th great-grandfather. A 1904 article, “John Hance and Some of His Descendants,” first set out the family.[[20]] The link from John to his daughter Elizabeth no longer rests on it alone: his will, the meeting’s own marriage register and the signed certificate prove it three times over.`],
+  `Elizabeth’s son ${sp('p91','Richard Worthley')} was the father of ${sp('p48','Lydia Worthley')}, and her daughter ${sp('p23','Lydia Borden')} married ${sp('p15','Amos Wolcott')}. That makes John Hance the 9th great-grandfather of the living generation. A 1904 article, “John Hance and Some of His Descendants,” first set out the family.[[20]] The link from John to his daughter Elizabeth no longer rests on it alone: his will, the meeting’s own marriage register and the signed certificate prove it three times over.`],
   src:[
    {r:'WO-0216',t:'John Coggeshall of Rhode Island to John Hance of Shrewsbury, his patentee’s share, 7 Aug 1668'},
    {r:'WO-0199',t:'Edwin Salter, History of Monmouth and Ocean Counties (1890): land lists and the Wharton order'},
@@ -2865,12 +2865,12 @@ function riversSvg(){ const R=riversData(), {S,Y,mem,merges}=R, me=R.me;
       return [`${we}${gt(e)||gt(f)}`]; })(),'rvlab',`riverPick('${m.c}',event)`,null,11.5,rvSide(m.c)||Math.sign((colX[m.h]??colX[m.to])-colX[m.to])||1); });
   multi.forEach(h=>{ const L=ML(h), x=colX[h]; L.slice(1).forEach((id,i)=>{ if(merges.some(m=>m.to===h&&m.c===id)||R.mo(id)||P[id].virt||merges.some(m=>m.branch&&m.end===id)) return; const f=P[L[i]]; if(f&&f.G) lab+=place(x,yy(Y[id]),[`G${f.G}`],'rvlab rvlabu',`riverPick('${id}',event)`,null,11,0); }); });
   const you=ME&&ME.you&&P[ME.you], xm=colX[S[me]];
-  lab+=`<g onclick="go('p-${P[me].group?D.anchor:me}')" style="cursor:pointer"><rect x="${Math.max(4,xm-(P[me].group?86:52))}" y="${yy(bot)+6}" width="${P[me].group?172:104}" height="26" rx="13" class="rvyou"/><text x="${Math.max(4,xm-(P[me].group?86:52))+(P[me].group?86:52)}" y="${yy(bot)+23}" text-anchor="middle" class="rvyout">${you?'You':P[me].group?'The Williams children':'The compiler'}</text></g>`;
+  lab+=`<g onclick="go('p-${P[me].group?D.anchor:me}')" style="cursor:pointer"><rect x="${Math.max(4,xm-(P[me].group?86:you?52:74))}" y="${yy(bot)+6}" width="${P[me].group?172:you?104:148}" height="26" rx="13" class="rvyou"/><text x="${Math.max(4,xm-(P[me].group?86:you?52:74))+(P[me].group?86:you?52:74)}" y="${yy(bot)+23}" text-anchor="middle" class="rvyout">${you?'You':P[me].group?'The Williams children':'Living generation'}</text></g>`;
   /* the key, lower left */
   /* the key: one column to the left of the name pill at the foot of the main stream when there is room, otherwise two columns below */
   /* the key, lower left: below the lowest thing drawn across its width, at half the old gap */
   const KH=5*17+18, KX=14, KR=KX+470+10, inK=(a,b)=>b>=KX-10&&a<=KR;
-  const yLow=Math.max(0,...lines.filter(([x])=>inK(x,x)).map(l=>l[2]),...boxes.filter(q=>q[3]<H+8&&inK(q[0],q[2])).map(q=>q[3]),...PTS.filter(([x])=>inK(x,x)).map(p=>p[1]),inK(Math.max(4,xm-(P[me].group?86:52)),Math.max(4,xm-(P[me].group?86:52))+(P[me].group?172:104))?yy(bot)+32:0);
+  const yLow=Math.max(0,...lines.filter(([x])=>inK(x,x)).map(l=>l[2]),...boxes.filter(q=>q[3]<H+8&&inK(q[0],q[2])).map(q=>q[3]),...PTS.filter(([x])=>inK(x,x)).map(p=>p[1]),inK(Math.max(4,xm-(P[me].group?86:74)),Math.max(4,xm-(P[me].group?86:74))+(P[me].group?172:148))?yy(bot)+32:0);
   const KY=Math.round(yLow+Math.max(14,(H+8-yLow)/2)), kc='#7a6f5e', kr=(i,sym,txt)=>{ const y=KY+20+(i%5)*17, x=KX+8+(i<5?0:200); return `<g transform="translate(${x},${y})">${sym}<text x="40" y="4" class="rvkey">${txt}</text></g>`; };
   const ks=[[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs"/>`,'documented · proved'],[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd1"/>`,'strong'],
     [`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd2"/>`,'probable · compiled'],[`<line x1="0" y1="0" x2="30" y2="0" stroke="${kc}" class="rvs rvd5"/>`,'hypothesis · open · tree only'],
@@ -3041,7 +3041,7 @@ function vMarks(){ setTab('home');
       <div class="tiny muted">${(()=>{const dl=D.people.filter(p=>p.G&&!p.living&&p.sc!=null);const c=BANDS.map(b=>dl.filter(p=>band(p.sc).min===b[0]).length);return 'Direct line ('+dl.length+' people): '+BANDS.map((b,i)=>c[i]+' '+b[1].toLowerCase()).join(' · ')})()}</div></div>
     <div class="card small"><b>Proof of each parent link.</b> Shown as the thin line along the bottom of each name: full and green for Documented, shorter and warmer as the grade drops, a short red stub for Open. No line means no parents are recorded yet. Every link is judged on its own evidence, from the workbooks’ parent basis and from records naming parent and child together. An open link lower in the line does not pull down documented links above it. When the father and mother are proved to different grades, the line shows the stronger of the two; the person's page gives both.
       <div class="legend">${keyGrades()}</div><div class="tiny muted" style="margin:-2px 0 6px">Tap a mark to list the direct-line people who carry it.</div>
-      Each parent link in the direct line carries the compiler’s current assessment from the research workbooks. <b>G-tags</b> (G5, G8…) count generations up from ${ME&&ME.you?'you (G1), as set in Find your place':'the compiler (G1) until you set your own place in Find your place; then they count up from you'}. Living relatives appear only as “Living”.
+      Each parent link in the direct line carries the compiler’s current assessment from the research workbooks. <b>G-tags</b> (G5, G8…) count generations up from ${ME&&ME.you?'you (G1), as set in Find your place':'the living generation (G1) until you set your own place in Find your place; then they count up from you'}. Living relatives appear only as “Living”.
       <div style="margin-top:10px"><b>What are the documents?</b> Deeds, mortgages, surveys, wills and estate papers, court cases, church and Quaker records, censuses and tax lists, newspapers, certificates, maps and more. <a href="#sources">See all the source categories ›</a></div>
     </div>
     <button class="more" onclick="tourOpen(0)">Show the welcome tour again</button></div>`; }
@@ -4064,7 +4064,7 @@ function vAnc(id){
         h+=`<div class="kids lk-${lv}">${p.ps||lv==='user'?`<div class="linknote">${badge(lv,lv==='user'?LVL.user:p.ps.s)}</div>`:''}${pars.map(y=>rec(y,depth+1,k)).join('')}</div>`;}
       return h+'</div>';};
     store('wfh-tree','list');
-    app.innerHTML=topBar(P[id].G===1?(ME&&ME.you===id?'Your ancestors':'The compiler’s ancestors'):'Ancestors of '+(P[id].living?'Living':P[id].n),true)+`<div class="wrap"><div class="chartbar">${treeSeg('list',id)}</div><div class="card small">Tap a name to open it, or <b>+</b> to go back another generation. The line’s style shows the proof for each parent link:<div class="legend">${['documented','strong','probable','open','tree','user'].map(k=>badge(k)).join('')}</div></div><div class="tree">${rec(id,0,'a')}</div><div class="btns"><button class="btn" onclick="go('desc-${id}')">Show descendants instead</button></div></div>`;
+    app.innerHTML=topBar(P[id].G===1?(ME&&ME.you===id?'Your ancestors':'Living generation’s ancestors'):'Ancestors of '+(P[id].living?'Living':P[id].n),true)+`<div class="wrap"><div class="chartbar">${treeSeg('list',id)}</div><div class="card small">Tap a name to open it, or <b>+</b> to go back another generation. The line’s style shows the proof for each parent link:<div class="legend">${['documented','strong','probable','open','tree','user'].map(k=>badge(k)).join('')}</div></div><div class="tree">${rec(id,0,'a')}</div><div class="btns"><button class="btn" onclick="go('desc-${id}')">Show descendants instead</button></div></div>`;
   };
   draw();
   app.onclick=e=>{const t=e.target.closest('.tog'); if(!t) return; const k=t.dataset.k; if(t.textContent==='−'){openSet.delete(k);openSet.add('!'+k)}else{openSet.add(k);openSet.delete('!'+k)} const y=window.scrollY; draw(); window.scrollTo(0,y);};
@@ -5142,7 +5142,7 @@ function kClues(p){ const C=[]; const recs=(p.rs||[]).map(x=>KRID[x]).filter(Boo
   const sp=(p.sp||[]).map(s=>P[s[0]]).filter(Boolean)[0]; const kids=Object.values(P).filter(q=>(q.par||[]).includes(p.id)&&!q.living&&!q.virt);
   C.push(sp||kids.length?`👪 ${sp?`They married <b>${esc(sp.n)}</b>`:''}${sp&&kids.length?', and ':''}${kids.length?`${sp?'had':'They had'} ${kids.length===1?'a child':kids.length+' children'} including <b>${esc(kids[0].n)}</b>`:''}.`:`👪 Their family details are still being pieced together.`);
   const g=sgv(p); const r=recs.find(r=>r.desc&&kYear(r));
-  C.push(g?`🔢 Big clue: they're <b>G${g}</b> — ${g-1} generation${g===2?'':'s'} up from ${ME&&ME.you&&P[ME.you]?'you':'the compiler'}. Count about 25–30 years per generation back from today!`
+  C.push(g?`🔢 Big clue: they're <b>G${g}</b> — ${g-1} generation${g===2?'':'s'} up from ${ME&&ME.you&&P[ME.you]?'you':'the living generation'}. Count about 25–30 years per generation back from today!`
     :r?`🔢 Big clue from a ${esc(String(r.t).toLowerCase())}: “${esc(kMask(r.desc).slice(0,140))}…”`:`🔢 Big clue: their parent was <b>${esc(((p.par||[]).map(x=>P[x]).filter(Boolean)[0]||{n:'not yet known'}).n)}</b>.`);
   return C; }
 function kEra(){
@@ -5923,7 +5923,7 @@ function askRecList(L,label,mapIds){ L=L.slice().sort((a,b)=>String(a.sd).locale
   return `${L.slice(0,12).map(aRec).join('')}${L.length>12?`<div class="tiny muted" style="margin:6px 2px">…and ${L.length-12} more.</div>`:''}${ids.length?`<button class="btn" style="margin-top:8px" onclick="mState={f:'',ids:new Set(ASKMAP.ids),label:ASKMAP.label};go('map')">Show ${ids.length===1?'it':'these '+ids.length} on the map ›</button>`:''}`; }
 let ASKMAP={ids:[],label:''};
 /* the answer: [answered?, intent, html] */
-function askAnswer(q){ const s=askNorm(q), ppl=askPeople(q), me=/\b(me|my|i|myself|mine)\b/.test(s), ref=refId(), refN=refName()==='you'?'you':'the compiler';
+function askAnswer(q){ const s=askNorm(q), ppl=askPeople(q), me=/\b(me|my|i|myself|mine)\b/.test(s), ref=refId(), refN=refName()==='you'?'you':'the living generation';
   const H=(t,b)=>`<div class="card"><div class="ahd">${t}</div>${b||''}</div>`;
   const alt=x=>x.alt&&x.alt.length?`<div class="tiny muted" style="margin-top:8px">Did you mean ${x.alt.map(id=>`<a onclick="go('p-${id}')">${esc(P[id].n)}</a>${aYrs(id)}`).join(', ')}?</div>`:'';
   /* relationship */
@@ -5932,11 +5932,11 @@ function askAnswer(q){ const s=askNorm(q), ppl=askPeople(q), me=/\b(me|my|i|myse
     const A=ancestors(a); let best=null;
     for(const c of bc){ const B=ancestors(c); for(const [k,da] of A){ if(B.has(k)){ const db=B.get(k); if(!best||da+db<best.da+best.db) best={k,da,db,c}; } } if(best) break; }
     b=best?best.c:bc[0]; const B=ancestors(b);
-    const who=a===ref&&(me||ppl.length===1)?(refN==='you'?'your':'the compiler’s'):`${esc(P[a].n)}’s`;
+    const who=a===ref&&(me||ppl.length===1)?(refN==='you'?'your':'the living generation’s'):`${esc(P[a].n)}’s`;
     if(!best){ for(const [sx] of (P[b].sp||[])){ if(!P[sx]) continue; const r2=blood(a,sx); if(r2) return [true,'rel',H(`${aP(b)} was the spouse of ${who} <b>${esc(r2)}</b>, ${aP(sx)}.`)+alt(ppl[ppl.length-1])]; }
       const down=x=>{ const m=new Map([[x,0]]), q=[x]; while(q.length){ const y=q.shift(); for(const c of (P[y].ch||[])) if(P[c]&&!m.has(c)){ m.set(c,m.get(y)+1); q.push(c); } } return m; };
       const Da=down(a), Db=down(b); let cd=null; for(const [k,d] of Da){ if(Db.has(k)&&k!==a&&k!==b&&(!cd||d+Db.get(k)<cd.d)) cd={k,d:d+Db.get(k)}; }
-      const an=a===ref?(refN==='you'?'you':'the compiler'):aP(a);
+      const an=a===ref?(refN==='you'?'you':'the living generation'):aP(a);
       return [true,'rel',H(`The records show no blood connection between ${an} and ${aP(b)}.`,cd?`<div class="small" style="margin-top:8px">Their families joined by marriage: both are ancestors of ${aP(cd.k)}${aYrs(cd.k)}.</div>`:'')]; }
     const rel=blood(a,b); const up=(x,k)=>{ const path=[x]; let cur=x, g=0; while(cur!==k&&g++<30){ const nx=(P[cur].par||[]).find(p=>p===k||ancestors(p).has(k)); if(!nx) break; path.push(nx); cur=nx; } return path; };
     const pa=up(a,best.k), pb=up(b,best.k);
@@ -5944,7 +5944,7 @@ function askAnswer(q){ const s=askNorm(q), ppl=askPeople(q), me=/\b(me|my|i|myse
     const sp=(P[best.k].sp||[]).map(x=>x[0]).find(x=>A.has(x)&&B.has(x));
     return [true,'rel',H(`${aP(b)} is ${who} <b>${esc(rel)}</b>.`,`<div class="small" style="margin-top:8px">Common ancestor${sp?'s':''}: ${aP(best.k)}${sp?' and '+aP(sp):''}${aYrs(best.k)}.</div>
       <div class="tiny" style="margin-top:8px;line-height:1.7"><b>Line to ${b===ref?'you':esc(P[b].n.split(' ')[0])}:</b> ${chain(pb.slice().reverse())}</div>
-      ${a!==best.k?`<div class="tiny" style="margin-top:4px;line-height:1.7"><b>Line to ${a===ref?(refN==='you'?'you':'the compiler'):esc(P[a].n.split(' ')[0])}:</b> ${chain(pa.slice().reverse())}</div>`:''}
+      ${a!==best.k?`<div class="tiny" style="margin-top:4px;line-height:1.7"><b>Line to ${a===ref?(refN==='you'?'you':'the living generation'):esc(P[a].n.split(' ')[0])}:</b> ${chain(pa.slice().reverse())}</div>`:''}
       <div class="tiny muted" style="margin-top:6px">Each tag is the proof grade of the link to the next name.</div>`)+alt(ppl[ppl.length-1])]; }
   const x=ppl[0], id=x&&x.id, p=id&&P[id];
   if(p){
@@ -5972,7 +5972,7 @@ function askAnswer(q){ const s=askNorm(q), ppl=askPeople(q), me=/\b(me|my|i|myse
       return [true,'where',H(`Where ${aP(id)} lived`,`${t.res?`<div class="small" style="margin-top:8px">${esc(t.res)}</div>`:''}${pls.length?`<div class="tiny muted" style="margin-top:6px">Records place them at: ${esc(pls.join(' · '))}</div>`:''}${hs.length?askRecList(hs,'Where '+P[id].n+' lived'):''}`)+alt(x)]; }
     /* who was …: a short profile */
     const t=p.top||{}, r=relation(id);
-    return [true,'who',H(`${aP(id)}${aYrs(id)}`,`${r?`<div class="small" style="margin-top:4px">${r.k==='self'?'This is '+refN+'.':r.k==='spouse'?`Spouse of ${refN==='you'?'your':'the compiler’s'} ${esc(r.t)}`:`${refN==='you'?'Your':'The compiler’s'} ${esc(r.t)}`}</div>`:''}
+    return [true,'who',H(`${aP(id)}${aYrs(id)}`,`${r?`<div class="small" style="margin-top:4px">${r.k==='self'?(refN==='you'?'This is you.':'The living generation.'):r.k==='spouse'?`Spouse of ${refN==='you'?'your':'the living generation’s'} ${esc(r.t)}`:`${refN==='you'?'Your':'The living generation’s'} ${esc(r.t)}`}</div>`:''}
       ${t.sum?`<div class="small" style="margin-top:8px">${esc(String(t.sum).replace(/\s*\[[^\]]*\]/g,''))}</div>`:''}
       ${(p.par||[]).filter(y=>P[y]).length?`<div class="tiny" style="margin-top:8px">Parents: ${(p.par||[]).filter(y=>P[y]).map(aP).join(' & ')}${aGrade(id)}</div>`:''}
       <button class="btn" style="margin-top:10px" onclick="go('p-${id}')">Open ${esc(p.n.split(' ')[0])}’s page ›</button>`)+alt(x)]; }
@@ -6014,7 +6014,7 @@ function vAsk(q){ setTab('home'); app.innerHTML=topBar('Ask the family history',
    <div class="card"><form id="aform" style="display:flex;gap:8px"><input class="search" id="aq" type="search" placeholder="Ask about a person, a place or a record…" autocomplete="off" style="flex:1;margin:0"><button class="btn fill" type="submit">Ask</button></form>
    <div class="chips" style="margin-bottom:0">${ASK_EX.map(e=>`<button class="chip sm" data-q="${esc(e)}">${esc(e)}</button>`).join('')}</div></div>
    <div id="aans"></div>
-   <div class="tiny muted" style="margin:10px 2px 16px">Answers come only from the family’s records and workbooks, and every parent link shows its proof grade. “Me” means ${refName()==='you'?'you':`the compiler, unless you <a onclick="go('me')">find yourself in the tree</a>`}. Questions are counted anonymously so the answers can get better.</div></div>`;
+   <div class="tiny muted" style="margin:10px 2px 16px">Answers come only from the family’s records and workbooks, and every parent link shows its proof grade. “Me” means ${refName()==='you'?'you':`the living generation, unless you <a onclick="go('me')">find yourself in the tree</a>`}. Questions are counted anonymously so the answers can get better.</div></div>`;
   const f=document.getElementById('aform'), i=document.getElementById('aq');
   f.onsubmit=e=>{ e.preventDefault(); askRun(i.value); i.blur(); };
   app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ i.value=b.dataset.q; askRun(b.dataset.q); });
@@ -6135,7 +6135,7 @@ function genHead(p,prev){ if(pState.f!=='dl'||!p.G||(prev&&prev.G===p.G)) return
   const n=Object.values(P).filter(x=>x.G===g&&!x.virt&&!x.group).length;
   return `<div class="gdec"><span class="gtag">G${g}</span><span>${nm}</span>${g>=4&&!pState.q.trim()?`<i>${n} of ${Math.pow(2,g-1).toLocaleString()} named</i>`:''}</div>`; }
 (function(){ const pr=prow; prow=function(id,extra){ let r=pr(id,extra); const p=P[id];
-    if(document.body.dataset.v==='people'&&pState.f!=='dl'&&p&&!p.living){ const x=relation(id), t=x&&(x.k==='blood'&&x.t!=='yourself'?x.t:x.k==='spouse'?'spouse of '+(refName()==='you'?'your ':'the compiler’s ')+x.t:'');
+    if(document.body.dataset.v==='people'&&pState.f!=='dl'&&p&&!p.living){ const x=relation(id), t=x&&(x.k==='blood'&&x.t!=='yourself'?x.t:x.k==='spouse'?'spouse of '+(refName()==='you'?'your ':'the living generation’s ')+x.t:'');
       if(t) r=r.replace('<div class="s">',`<div class="prel">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</div><div class="s">`); }
     return r; }; })();
 /* home: what changed lately */

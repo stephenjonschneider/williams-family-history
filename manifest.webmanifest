@@ -1,7 +1,7 @@
 {
-  "name": "Williams Family History",
-  "short_name": "Family History",
-  "description": "Documents and the people and places behind them",
+  "name": "The Williams Project",
+  "short_name": "Williams Project",
+  "description": "A documented family history of Monmouth County, New Jersey",
   "start_url": "./index.html#home",
   "scope": "./",
   "display": "standalone",

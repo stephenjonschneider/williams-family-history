@@ -4600,7 +4600,7 @@ function vMap(focus){
       nh?L.circleMarker([pl.lat,pl.lon],{pane:'pins',renderer:pinR,radius:rh,color:'#fff',weight:2.2,fillColor:col[pl.tier],fillOpacity:.95}):
          L.circleMarker([pl.lat,pl.lon],{pane:'pins',renderer:pinR,radius:rad,color:col[pl.tier],weight:2.6,fillColor:'#fffdf6',fillOpacity:.75})).addTo(MAP);
     const cls=(pl.tier==='township'&&rs.length>=40)?'major':(pl.tier==='site'||rs.length>=12)?'mid':'minor';
-    m.bindTooltip(pl.label.split(/[(/–—,]/)[0].trim(),{permanent:true,direction:pl.tier==='township'?'center':pl.tier==='exact'?'bottom':'right',className:'plabel '+cls+(pl.tier==='exact'?' exact':''),pane:'pins',offset:pl.tier==='township'?[0,0]:pl.tier==='exact'?[0,6]:[rad/2+2,0]});
+    m.bindTooltip(pl.label.split(/[(/–—,]/)[0].trim(),{permanent:true,direction:pl.tier==='township'?'center':pl.tier==='exact'?'bottom':'right',className:'plabel '+cls+(pl.tier==='exact'?' exact':''),pane:'lbl',offset:pl.tier==='township'?[0,0]:pl.tier==='exact'?[0,6]:[rad/2+2,0]});
     rs.sort((a,b)=>String(a.sd).localeCompare(String(b.sd)));
     m.bindPopup(()=>(pl.id==='miery'?`<img src="${IMG.survey}" style="width:100%;border-radius:4px;margin-bottom:6px" alt="">`:'')+`<b>${esc(pl.label)}</b><div class="tiny muted">${rs.length} record${rs.length>1?'s':''} · ${TIERTXT[pl.tier]||''}</div>${pl.src?`<div class="tiny" style="margin-top:3px"><b>Located from:</b> ${esc(pl.src)}</div>`:''}`+(()=>{const ln=mapDocRow;
       const H=rs.filter(r=>recTie(r)==='home'), F=rs.filter(r=>recTie(r)!=='home'); let n=0; const cap=100; let out='';
@@ -6146,18 +6146,25 @@ function mapCluster(M,MK,MKR,by){ const grp=L.layerGroup().addTo(M), ids=Object.
   const fams={}; ids.forEach(k=>by[k].forEach(r=>fams[r.f]=1)); const mp=document.getElementById('map');
   if(mp&&!document.getElementById('mfk')) mp.insertAdjacentHTML('afterend',`<div class="mfk" id="mfk"><span>Each ring groups nearby places. Its colours show whose records they are:</span>${FAMS.filter(f=>fams[f]).map(f=>`<span><i style="background:${MFCOL[f]}"></i>${esc(fname(f))}</span>`).join('')}<span>Tap a ring to zoom in.</span></div>`);
   const tw=Object.keys(MK).filter(k=>PL[k]&&PL[k].tier==='township'); tw.forEach(k=>{ const t=MK[k].getTooltip(); if(t){ t._d0='center'; t._o0=L.point(0,0); } });
-  const twLab=up=>tw.forEach(k=>{ const m=MK[k], t=m.getTooltip(); if(!t) return; const d=up?'top':'center'; if(t.options.direction===d) return; t.options.direction=d; t.options.offset=L.point(0,up?-(m.getRadius()-4):0); t.update(); });
+  /* township names sit behind the rings, on whichever side of their circle is clearest */
+  const twLab=(up,ob)=>{ const put=[]; tw.forEach(k=>{ const m=MK[k], t=m.getTooltip(), el=t&&t.getElement(); if(!t) return; let o=[0,0];
+      if(up&&el){ const c=M.latLngToLayerPoint(m.getLatLng()), r=m.getRadius(), w=(el.offsetWidth||90)-8, h=(el.offsetHeight||28)-8, hit=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])); let best=1e9;
+        const V=[0,-(r+h/2),r+h/2], H=[0,-(r+w/2),r+w/2,-w/2,w/2]; [...V.flatMap(y=>H.map(x=>[x,y])),...[-1,1].flatMap(q=>H.map(x=>[x,q*(r+h*1.6)]))].forEach(([x,y])=>{ const b=[c.x+x-w/2,c.y+y-h/2,c.x+x+w/2,c.y+y+h/2];
+          const sc=ob.reduce((a,q)=>a+hit(b,q),0)*2+put.reduce((a,q)=>a+hit(b,q),0)*4+Math.hypot(x,y)*2; if(sc<best){ best=sc; o=[x,y]; } });
+        put.push([c.x+o[0]-w/2,c.y+o[1]-h/2,c.x+o[0]+w/2,c.y+o[1]+h/2]); }
+      t.options.direction='center'; t.options.offset=L.point(o[0],o[1]); t.update(); }); };
   const show=(k,v)=>[MK[k],MKR[k]].forEach(m=>{ if(!m) return; if(v){ if(!M.hasLayer(m)) m.addTo(M); } else if(M.hasLayer(m)) M.removeLayer(m); });
-  const run=()=>{ if(MAP!==M||!M._loaded) return; grp.clearLayers(); const on=M.getZoom()<11.5, key=document.getElementById('mfk'); if(key) key.style.display=on?'':'none'; twLab(on);
-    if(!on){ ids.forEach(k=>show(k,true)); return; }
+  const run=()=>{ if(MAP!==M||!M._loaded) return; grp.clearLayers(); const on=M.getZoom()<11.5, key=document.getElementById('mfk'); if(key) key.style.display=on?'':'none'; const ob=[], add=(p,r)=>ob.push([p.x-r,p.y-r,p.x+r,p.y+r]);
+    if(!on){ ids.forEach(k=>show(k,true)); twLab(false,ob); return; }
     const pts=ids.map(k=>({k,p:M.latLngToLayerPoint([PL[k].lat,PL[k].lon]),n:by[k].length})).sort((a,b)=>b.n-a.n), used=new Set();
     pts.forEach(a=>{ if(used.has(a.k)) return; const g=pts.filter(b=>!used.has(b.k)&&a.p.distanceTo(b.p)<44); g.forEach(b=>used.add(b.k));
-      if(g.length===1){ show(a.k,true); return; }
+      if(g.length===1){ show(a.k,true); add(a.p,MK[a.k].getRadius()+4); return; }
       g.forEach(b=>show(b.k,false));
       const n=g.reduce((t,b)=>t+b.n,0), fam={}; let la=0, lo=0; g.forEach(b=>{ la+=PL[b.k].lat*b.n; lo+=PL[b.k].lon*b.n; by[b.k].forEach(r=>fam[r.f]=(fam[r.f]||0)+1); });
       const s=Math.round(Math.min(56,30+Math.sqrt(n)*1.4));
-      const mk=L.marker([la/n,lo/n],{pane:'pins',keyboard:false,icon:L.divIcon({className:'mcl',html:mDonut(fam,n,s),iconSize:[s,s]})}).addTo(grp);
-      mk.on('click',()=>M.fitBounds(L.latLngBounds(g.map(b=>[PL[b.k].lat,PL[b.k].lon])).pad(.3),{maxZoom:13})); }); };
+      const mk=L.marker([la/n,lo/n],{pane:'pins',zIndexOffset:5000,keyboard:false,icon:L.divIcon({className:'mcl',html:mDonut(fam,n,s),iconSize:[s,s]})}).addTo(grp); add(M.latLngToLayerPoint([la/n,lo/n]),s/2);
+      mk.on('click',()=>M.fitBounds(L.latLngBounds(g.map(b=>[PL[b.k].lat,PL[b.k].lon])).pad(.3),{maxZoom:13})); });
+    twLab(true,ob); };
   M.on('zoomend',run); setTimeout(run,0); }
 /* story: a list of the chapters at the top */
 (function(){ const vs=vStory; vStory=function(){ const r=vs.apply(this,arguments); const ch=[...document.querySelectorAll('#app .story>.schap:not(.smapwrap):not(.hq)')], sh=document.querySelector('#app .story>.shead');
@@ -6335,7 +6342,10 @@ html.dark .rdec,html.dark .gdec{background:#11100f}
 .stoc .sy{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .schap{scroll-margin-top:84px}
 .schap .gtag{background:transparent!important;color:var(--clay)!important;box-shadow:inset 0 0 0 1px rgba(160,96,58,.45);font-weight:600!important}
-.leaflet-pins-pane .leaflet-tooltip.plabel{z-index:1200}
+html.dark body .leaflet-tooltip.plabel{background:none!important;color:#f0e7d6!important;text-shadow:0 0 2px #11100f,0 0 3px #11100f,1px 1px 2px #11100f,-1px -1px 2px #11100f,1px -1px 2px #11100f,-1px 1px 2px #11100f,0 0 6px #11100f!important}
+html.dark body .leaflet-tooltip.plabel.exact{color:#f09a94!important}html.dark body .leaflet-tooltip.plabel.hshi{color:#ffb088!important}
+html.dark body .baselbl{color:#8dbbe6!important;text-shadow:0 0 2px #11100f,0 0 3px #11100f,1px 1px 2px #11100f!important}
+html.dark .chip.on,html.dark .mrelseg button.on{color:#14202b!important}
 .leaflet-popup-content a.mdoc{display:flex;gap:9px;padding:7px 0;border-top:1px solid var(--line);line-height:1.3}
 .pphead+a.mdoc{border-top:0!important}
 .mdoc .mdy{flex:0 0 34px;font-weight:700;color:var(--clay);font-variant-numeric:tabular-nums}

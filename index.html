@@ -4602,7 +4602,7 @@ function vMap(focus){
     const cls=(pl.tier==='township'&&rs.length>=40)?'major':(pl.tier==='site'||rs.length>=12)?'mid':'minor';
     m.bindTooltip(pl.label.split(/[(/–—,]/)[0].trim(),{permanent:true,direction:pl.tier==='township'?'center':pl.tier==='exact'?'bottom':'right',className:'plabel '+cls+(pl.tier==='exact'?' exact':''),pane:'pins',offset:pl.tier==='township'?[0,0]:pl.tier==='exact'?[0,6]:[rad/2+2,0]});
     rs.sort((a,b)=>String(a.sd).localeCompare(String(b.sd)));
-    m.bindPopup((pl.id==='miery'?`<img src="${IMG.survey}" style="width:100%;border-radius:4px;margin-bottom:6px" alt="">`:'')+`<b>${esc(pl.label)}</b><div class="tiny muted">${rs.length} record${rs.length>1?'s':''} · ${TIERTXT[pl.tier]||''}</div>${pl.src?`<div class="tiny" style="margin-top:3px"><b>Located from:</b> ${esc(pl.src)}</div>`:''}`+(()=>{const ln=r=>`<a href="#r-${r.id}">${esc(String(r.sd||'').slice(0,4))} · ${esc((r.t||'').split(/[—(;]/)[0].trim())}: ${esc(rtitle(r).slice(0,60))}</a>`;
+    m.bindPopup(()=>(pl.id==='miery'?`<img src="${IMG.survey}" style="width:100%;border-radius:4px;margin-bottom:6px" alt="">`:'')+`<b>${esc(pl.label)}</b><div class="tiny muted">${rs.length} record${rs.length>1?'s':''} · ${TIERTXT[pl.tier]||''}</div>${pl.src?`<div class="tiny" style="margin-top:3px"><b>Located from:</b> ${esc(pl.src)}</div>`:''}`+(()=>{const ln=mapDocRow;
       const H=rs.filter(r=>recTie(r)==='home'), F=rs.filter(r=>recTie(r)!=='home'); let n=0; const cap=100; let out='';
       [[H,'Lived or held land here'],[F,'Named or visiting']].forEach(([A,t])=>{ if(!A.length) return; out+=`<div class="pphead">${t} (${A.length})</div>`; A.forEach(r=>{ if(n++<cap) out+=ln(r); }); });
       return out+(rs.length>cap?`<div class="tiny muted">…and ${rs.length-cap} more (use Records › On the map)</div>`:'');})(),{maxWidth:280,maxHeight:Math.round(innerHeight*.55)});
@@ -6102,11 +6102,23 @@ function askLeave(){
 /* ===== 2026-12-25: easier lists, closed Help Wanted cards, story chapters, map clusters, What's new ===== */
 const nthG=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 /* records: the year stands at the left, the parties are the title, the type is a small tag */
-rrow=function(r,tag){ const ty=(r.t||'Record').split(/\s[-–—]\s|[—(;:]/)[0].trim()||'Record';
+function recTT(r){ const ty=(r.t||'Record').split(/\s[-–—]\s|[—(;:]/)[0].trim()||'Record';
   const nz=x=>x&&!/^[\s—–-]*$/.test(x)?x:'', a=nz(r.g1), b=nz(r.g2); let ti=r.hd||(a&&b?`${a} → ${b}`:a||b)||r.t||String(r.desc||'').slice(0,160);
   if(ti.toLowerCase().startsWith(ty.toLowerCase())){ const rest=ti.slice(ty.length).replace(/^\s*\([^)]*\)/,'').replace(/^[\s—–:;,(-]+/,''); if(rest.length>3) ti=rest.charAt(0).toUpperCase()+rest.slice(1); }
-  const y=String(r.sd||'').slice(0,4);
+  return [ty,ti]; }
+rrow=function(r,tag){ const [ty,ti]=recTT(r), y=String(r.sd||'').slice(0,4);
   return `<div class="row rr2" onclick="go('r-${r.id}')"><div class="ryr"><b>${/^\d{4}$/.test(y)?y:'n.d.'}</b></div><div class="main"><div class="t">${esc(ti)}</div><div class="rtags"><span class="rtag">${esc(ty)}</span>${tag?`<span class="rnote">${tag}</span>`:''}${r.pl?'<span>📍</span>':''}${r.img?'<span>📄</span>':''}${isNew(r)?NEWB:''}</div><div class="s">${esc(r.loc||'')}</div></div></div>`; };
+/* map list: date, the person in the record closest to whoever is using the app, then the document's title.
+   Closest = nearest direct ancestor first, then the nearest blood relative, then someone married to one; a resident is preferred where the list says "lived here" */
+let KNEAR={ref:null,A:null,m:{}};
+function kinNear(id){ const a=refId(); if(KNEAR.ref!==a) KNEAR={ref:a,A:ancestors(a),m:{}}; if(id in KNEAR.m) return KNEAR.m[id];
+  const bl=x=>{ let b=1e9; for(const [k,d] of ancestors(x)) if(KNEAR.A.has(k)){ const n=KNEAR.A.get(k)+d; if(n<b) b=n; } return b; };
+  let v=1e9; if(KNEAR.A.has(id)) v=KNEAR.A.get(id); else if(P[id].G) v=900+P[id].G; else { const b=bl(id); if(b<1e9) v=1000+b; else (P[id].sp||[]).forEach(([x])=>{ if(P[x]){ const c=bl(x); if(c<1e9) v=Math.min(v,2000+c); } }); }
+  return KNEAR.m[id]=v; }
+function recNear(r){ const ok=L=>[...new Set(L||[])].filter(id=>P[id]&&!P[id].living&&!P[id].virt&&!P[id].group); const pick=L=>L.length?L.reduce((a,b)=>kinNear(b)<kinNear(a)?b:a):null;
+  const h=recTie(r)==='home'?pick(ok(r.home)):null; if(h&&kinNear(h)<1e9) return h; const p=pick(ok(r.ppl)); return p&&(!h||kinNear(p)<1e9)?p:h; }
+function mapDocRow(r){ const id=recNear(r), y=String(r.sd||'').slice(0,4), [ty,ti]=recTT(r), nm=id?P[id].n:((r.hz||[])[0]||'');
+  return `<a class="mdoc" href="#r-${r.id}"><span class="mdy">${/^\d{4}$/.test(y)?y:'n.d.'}</span><span class="mdb">${nm?`<b>${esc(nm)}</b>${id?' '+gtag(P[id]):''}`:''}<span class="mdt">${esc(ty)}: ${esc(ti)}</span></span></a>`; }
 function recRows(A,pp){ const dec=rState.sort==='old'||rState.sort==='new'; let last=null, out='';
   A.forEach(r=>{ if(dec&&!r.web){ const y=ryr(r), d=y===null?'No date':(Math.floor(y/10)*10)+'s'; if(d!==last){ out+=`<div class="rdec">${d}</div>`; last=d; } }
     out+=r.web?webrow(r):rrow(r,pp&&!(pp.rec||[]).includes(r.id)?'possible mention':''); });
@@ -6324,6 +6336,12 @@ html.dark .rdec,html.dark .gdec{background:#11100f}
 .schap{scroll-margin-top:84px}
 .schap .gtag{background:transparent!important;color:var(--clay)!important;box-shadow:inset 0 0 0 1px rgba(160,96,58,.45);font-weight:600!important}
 .leaflet-pins-pane .leaflet-tooltip.plabel{z-index:1200}
+.leaflet-popup-content a.mdoc{display:flex;gap:9px;padding:7px 0;border-top:1px solid var(--line);line-height:1.3}
+.pphead+a.mdoc{border-top:0!important}
+.mdoc .mdy{flex:0 0 34px;font-weight:700;color:var(--clay);font-variant-numeric:tabular-nums}
+.mdoc .mdb{flex:1;min-width:0}.mdoc .mdb b{color:var(--nvt)}.mdoc .gtag{font-size:10.5px;margin-left:3px}
+.mdoc .mdt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px}
+
 .mcl{background:none!important;border:0!important;cursor:pointer}
 .mcl svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
 .mclbg{fill:#fffdf9}.mclt{font:700 13px 'Source Sans 3',system-ui,sans-serif;fill:#284860}

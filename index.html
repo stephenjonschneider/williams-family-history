@@ -4683,7 +4683,7 @@ const MVIEWS=[['simple','Simple','Main roads, streams and towns','<path d="M4 7l
   ['early','Early roads','Survey maps of 1881 to 1924','<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M8 16c1-5 6-3 8-9"/>','Long ago'],['y1930','1930 aerial','Farms and lanes before the highways','<path d="M3 13l8-2 4-7 2 1-2 7 5 2-1 2-6-1-3 5-2-1 1-5-6 2z"/>'],['cmp','Then and now','Slide between 1930 and today','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18M8 10l-2 2 2 2M16 10l2 2-2 2"/>']];
 /* pictures and maps of another time stand in for the drawn land; from far out, where they do not reach, the drawn map shows */
 const MOLD={early:1,y1930:1,cmp:1}, MAIR={sat:1,y1930:1,cmp:1}, MOLDZ=9;
-const MCRED={sat:'Imagery: NJ Office of GIS, 2020 · USGS',y1930:'Imagery: NJ Office of GIS, 1930. It can sit a little off.',early:'USGS maps surveyed 1881–1924 · NJ Office of GIS. They can sit a little off.',cmp:'Imagery: NJ Office of GIS, 1930 and 2020'};
+const MCRED={sat:'Imagery: NJ Office of GIS, 2020 · USGS',y1930:'Imagery: NJ Office of GIS, 1930. It can sit a little off.',early:'USGS maps surveyed 1881–1924 · NJ Office of GIS, Esri. They can sit a little off.',cmp:'Imagery: NJ Office of GIS, 1930 and 2020'};
 const MVMAX={simple:16,streets:17,rivers:16,sat:18,early:17,y1930:17,cmp:17};
 function mView(){ const v=store('wfh-mview'); return !MVMAX[v]||mKid()?'simple':v==='cmp'&&document.querySelector('.roadstage')?'sat':v; }
 const mKid=()=>/^kid/.test(document.body.dataset.v||'');
@@ -4698,7 +4698,7 @@ function mViewCtl(M){ if(mKid()) return; const box=M.getContainer().closest('.ro
   const sw=p.querySelector('[data-sw]'), swp=()=>{ if(sw) sw.setAttribute('aria-checked',fLandOn()); }; swp();
   p.onclick=e=>{ if(e.target.closest('[data-sw]')){ store('wfh-mland',fLandOn()?0:1); swp(); fLand(M); return; } const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
   mViewSet(M); }
-function mLand(M,v){ if(!M._land) return; const off=v==='sat'||(MOLD[v]&&M._loaded&&M.getZoom()>=MOLDZ); if(off){ if(M.hasLayer(M._land)) M.removeLayer(M._land); } else if(!M.hasLayer(M._land)){ M._land.addTo(M); M._land.bringToBack(); } }
+function mLand(M,v){ if(!M._land) return; mUnder(M,v==='early'&&M._loaded&&M.getZoom()>=MOLDZ); const off=v==='sat'||(MOLD[v]&&M._loaded&&M.getZoom()>=MOLDZ); if(off){ if(M.hasLayer(M._land)) M.removeLayer(M._land); } else if(!M.hasLayer(M._land)){ M._land.addTo(M); M._land.bringToBack(); } }
 /* then and now: 1930 to the left of the bar, 2020 to the right; the bar slides under a finger, the mouse or the arrow keys */
 function mSwipe(M,on){ const c=M.getContainer(); if(M._sw){ M.off('move zoomend resize',M._sw.fit); M._sw.el.remove(); M._sw=null; } if(!on) return;
   if(!M.getPane('then')) M.createPane('then').style.zIndex=210; const P=M.getPane('then'), el=document.createElement('div'); el.className='mvs';
@@ -4709,16 +4709,32 @@ function mSwipe(M,on){ const c=M.getContainer(); if(M._sw){ M.off('move zoomend 
   d.addEventListener('pointermove',e=>{ if(d.hasPointerCapture(e.pointerId)) at(e.clientX); }); ['pointerup','pointercancel'].forEach(k=>d.addEventListener(k,()=>M.dragging.enable()));
   d.addEventListener('keydown',e=>{ const q=e.key==='ArrowLeft'?-.05:e.key==='ArrowRight'?.05:0; if(q){ e.preventDefault(); e.stopPropagation(); f=Math.max(.04,Math.min(.96,f+q)); fit(); } });
   M._sw={el,fit}; M.on('move zoomend resize',fit); if(M._loaded) fit(); }
+/* survey sheets beyond New Jersey: only those under a place on the map. [sheet number, south, west, north, east]. To add one, add its line here. */
+const OSHEETS=[[177531,40.5,-74,40.75,-73.75],[113309,40.75,-74,41,-73.75],[113967,40.75,-73.75,41,-73.5],[114439,41,-72.583,41.167,-72.25],[114280,40.75,-72.5,41,-72.25],[7918,41.25,-71.5,41.5,-71.25],[7908,41.5,-71.5,41.75,-71.25],[6314,41.5,-71.25,41.75,-71],[181331,41.5,-70.75,41.75,-70.5],[6567,42.5,-71,42.75,-70.75],[6247,42.25,-71,42.5,-70.75],[6234,42.25,-71.25,42.5,-71],[7265,43,-71,43.25,-70.75]];
+/* brooklyn 1891, harlem 1897, oyster bay 1898, shelter island and sag harbor 1904, newport 1889, narragansett bay 1890, fall river 1888, falmouth 1886, salem 1888, boston bay 1892, boston 1893, dover 1918 */
+function oldSheets(){ const W=20037508.342789244, H='https://historical1.arcgis.com/arcgis/rest/services/USA_Historical_Topo_Maps/ImageServer/exportImage?', pr=Math.min(2,window.devicePixelRatio||1);
+  const G=L.GridLayer.extend({createTile:function(co,done){ const d=document.createElement('div'), z=co.z, S=256, x0=co.x*S, y0=co.y*S, q=2*W/(S*Math.pow(2,z)); let left=0, bad=0; d.className='ost';
+    const end=()=>{ if(--left<=0) done(bad?new Error('sheet'):null,d); };
+    OSHEETS.forEach(([id,s,w,n,e])=>{ const a=this._map.project([n,w],z), b=this._map.project([s,e],z), l=Math.max(x0,a.x), t=Math.max(y0,a.y), r=Math.min(x0+S+1,b.x), o=Math.min(y0+S+1,b.y); if(r-l<2||o-t<2) return; left++;
+      const i=new Image(); i.alt=''; i.style.cssText=`position:absolute;left:${l-x0}px;top:${t-y0}px;width:${r-l}px;height:${o-t}px`; i.onload=end; i.onerror=()=>{ bad=1; i.remove(); end(); };
+      i.src=H+new URLSearchParams({bbox:[l*q-W,W-o*q,r*q-W,W-t*q].map(v=>v.toFixed(2)).join(),bboxSR:3857,imageSR:3857,size:Math.max(1,Math.round((r-l)*pr))+','+Math.max(1,Math.round((o-t)*pr)),format:'jpgpng',f:'image',mosaicRule:JSON.stringify({mosaicMethod:'esriMosaicLockRaster',lockRasterIds:[id]})}); d.appendChild(i); });
+    if(!left) setTimeout(()=>done(null,d),0); return d; }});
+  return new G({minZoom:MOLDZ,maxZoom:18,maxNativeZoom:16,zIndex:5,updateWhenIdle:true}); }
+/* under the old sheets: plain land and sea, so the paper's white margins and the gaps between sheets read as map */
+function mUnder(M,on){ if(!on){ if(M._und) M.removeLayer(M._und); return; }
+  if(!M._und){ M.createPane('under').style.zIndex=150; const R=L.svg({pane:'under',padding:1}), o={pane:'under',renderer:R,stroke:false,interactive:false,fillOpacity:1};
+    const cr={...o,fillColor:'#f3e8cf'}; M._sea=L.rectangle([[-60,-179],[75,179]],{...o,fillColor:'#c9dde2'}); M._und=L.layerGroup([M._sea,L.geoJSON({type:'Feature',geometry:JSON.parse(document.getElementById('land').textContent)},{...o,style:{stroke:false,fillColor:'#f3e8cf',fillOpacity:1}}),...OSHEETS.map(([,s,w,n,e])=>L.rectangle([[s,w],[n,e]],cr))]); }
+  if(!M.hasLayer(M._und)){ M._und.addTo(M); M._sea.bringToBack(); } }
 function mViewSet(M){ const v=mView(), c=M.getContainer(), box=c.closest('.roadstage')||c;
   MVIEWS.forEach(([k])=>c.classList.toggle('mv-'+k,k===v)); box.querySelectorAll('.mvp [data-v]').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===v));
   c.classList.toggle('mv-air',!!MAIR[v]&&!(MOLD[v]&&M._loaded&&M.getZoom()<MOLDZ)); mLand(M,v);
   const cr=box.querySelector('.mvcr'); let bad=0, ok=0;
-  const note=()=>{ if(cr) cr.textContent=!ok&&bad>2?'This view needs an internet connection.':MOLD[v]&&M.getZoom()<MOLDZ?'Zoom in on New Jersey to see this view.':MCRED[v]||''; };
+  const note=()=>{ if(cr) cr.textContent=!ok&&bad>2?'This view needs an internet connection.':MOLD[v]&&M.getZoom()<MOLDZ?v==='early'?'Zoom in closer to see the old maps.':'Zoom in on New Jersey to see this view.':MCRED[v]||''; };
   M._note=note; if(M._pic) M.removeLayer(M._pic); M._pic=null; mSwipe(M,v==='cmp');
   if(MCRED[v]){ const T=[], old=(n,o)=>L.tileLayer.wms('https://img.nj.gov/imagerywms/'+n,{layers:n,format:'image/jpeg',version:'1.1.1',tileSize:512,detectRetina:true,minZoom:MOLDZ,maxZoom:18,bounds:[[38.8,-75.65],[41.4,-73.86]],...o});
     /* today's ground: the whole country from USGS; from zoom 14 the state's sharper one-foot pictures go on top. Nothing is stored in the app. */
     if(v==='sat'||v==='cmp') T.push(L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,minZoom:v==='cmp'?MOLDZ:0}),L.tileLayer('https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/tile/{z}/{y}/{x}',{minZoom:14,maxZoom:18,bounds:[[38.85,-75.6],[41.4,-73.86]]}));
-    if(v==='early') T.push(old('HistoricalMaps')); if(v==='y1930') T.push(old('BlackWhite1930')); if(v==='cmp') T.push(old('BlackWhite1930',{pane:'then'}));
+    if(v==='early') T.push(old('HistoricalMaps'),oldSheets()); if(v==='y1930') T.push(old('BlackWhite1930')); if(v==='cmp') T.push(old('BlackWhite1930',{pane:'then'}));
     T.forEach(t=>{ t.on('tileload',()=>{ ok++; note(); }); t.on('tileerror',()=>{ bad++; note(); }); }); M._pic=L.layerGroup(T).addTo(M); note(); }
   if(cr) cr.hidden=!MCRED[v];
   M.setMaxZoom(MVMAX[v]); if(M._baseView) M._baseView(); fLand(M); }
@@ -6579,9 +6595,10 @@ html body #map.mv-rivers{background:#8fc2e4!important}html.dark body #map.mv-riv
 html.dark body .mv-rivers .bl-st{color:#8fd0ff!important}
 html body .mv-air .leaflet-tooltip.plabel,html body .mv-air .bl-st,html body .mv-air .bl-sn span{color:#fff!important;text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000,0 0 7px #000!important}
 html body .mv-air .bl-st{color:#bfe4ff!important}html body .mv-air .bl-hw span{color:#ffd68f!important}
-html body .mv-early.leaflet-container{background:#f3e8cf!important}.mv-early .leaflet-tile-pane{mix-blend-mode:multiply}
+html body .mv-early.leaflet-container{background:#c9dde2!important}.mv-early .leaflet-tile-pane{mix-blend-mode:multiply}
 html body .mv-early .leaflet-tooltip.plabel{color:#2b2118!important;text-shadow:0 0 2px #fff6e0,0 0 3px #fff6e0,0 0 3px #fff6e0,1px 1px 2px #fff6e0,-1px -1px 2px #fff6e0,0 0 7px #fff6e0!important}
 html body .mv-early .bl-st{color:#0f4f86!important;font-weight:600;text-shadow:0 0 2px #fff6e0,0 0 3px #fff6e0,0 0 4px #fff6e0,0 0 6px #fff6e0!important}
+html .leaflet-container .ost img{max-width:none!important}html.dark .ost img{filter:none!important}
 .mvh{padding:8px 10px 3px;margin-top:4px;border-top:1px solid var(--line);font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--clay)}
 .mvp{max-height:min(500px,calc(100vh - 330px));overflow:auto}
 .mvp [role=switch]{position:relative;padding-right:58px}.mvp [role=switch][aria-checked=true]{background:none;color:var(--nvt)}.mvp [role=switch][aria-checked=true] i{color:var(--muted)}

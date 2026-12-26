@@ -4352,14 +4352,15 @@ function isRel(id){ if(id in RELC) return RELC[id]; const p=P[id]; return RELC[i
 function recKin(r){ return [...(r.ppl||[]),...(r.home||[])].some(isRel); }
 function recRelOk(r){ if(MREL==='all') return true; const L=[...(r.ppl||[]),...(r.home||[])]; return MREL==='anc'?recAnc(r).length>0:L.some(isRel); }
 function setMRel(k){ MREL=k; store('wfh-mrel2',k); if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; vMap(); }
-const MLEG=[['Records',[['lived','<span class="dot" style="background:#3f6b3a"></span>','Lived or held land'],['named','<span class="dot" style="background:#fffdf6;border:2px solid #3f6b3a;box-sizing:border-box"></span>','Named or visiting only']]],
- ['How exact',[['exact','<span class="dot" style="background:#e0201b"></span>','Exact location'],['site','<span class="dot" style="background:#9c3b2e"></span>','Identified site'],['place','<span class="dot" style="background:#3f6b3a"></span>','Named place (approx.)'],['township','<span class="dot" style="background:transparent;border:2.5px dotted #7f9db3;box-sizing:border-box"></span>','Township only'],['court','<span class="dot" style="background:#6b6f73"></span>','Court house']]],
+const MLR='<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#6d8ea6" stroke-width="3"/></svg>', MLX='<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#6d8ea6" stroke-width="3"/><circle cx="8" cy="8" r="2.3" class="mcldot"/></svg>';
+const MLEG=[['Records',[['lived','','Lived or held land'],['named','','Named or visiting only']]],
+ ['How exact',[['exact',MLX,'Exact location'],['site',MLX,'Identified site'],['place',MLR,'Named place (approx.)'],['township','<span class="dot" style="background:transparent;border:2.5px dotted #7f9db3;box-sizing:border-box"></span>','Township only'],['court',MLR,'Court house']]],
  ['Also on the map',[['homes','<span class="dot" style="background:#7a5a32"></span>','🏠 Family homes'],['gather','<span class="dot" style="background:#6b3a7a"></span>','⛪ Where they gathered'],['photos','<span class="dot" style="background:#b5642c"></span>','📷 Photos of places']]]];
 function mLegend(){ const extra=!mState.ids&&!mState.f;
   return `<div class="mrelbar"><span>Documents that name</span><div class="mseg mrelseg">${[['rel','Relatives'],['anc','Direct'],['all','All']].map(([k,l])=>`<button class="${MREL===k?'on':''}" onclick="setMRel('${k}')">${l}</button>`).join('')}</div><span class="tiny muted">${MREL==='all'?'anyone in the research':MREL==='rel'?'a relative by blood or marriage':'a direct-line ancestor'}</span></div>
   <div class="maplegend" id="mlg"><div class="lghead"><span>Tap a key to show or hide it</span>${MHIDE.size?'<button class="lgall" data-g="*">Show all</button>':''}</div>`+MLEG.map(([h,items])=>{
     const dis=h==='Also on the map'&&!extra;
-    return `<div class="lgrow"><div class="lgt">${h}</div>${items.map(([k,dot,l])=>`<button class="lg${MHIDE.has(k)?' off':''}" data-g="${k}"${dis?' disabled':''} aria-pressed="${!MHIDE.has(k)}">${dot}${l}</button>`).join('')}${h==='Records'?'<span class="lgnote"><span class="dot" style="background:#3f6b3a;box-shadow:0 0 0 2px #fffdf6,0 0 0 3.5px #3f6b3a"></span>ringed = both</span>':''}${dis?'<div class="lgnote" style="width:100%">Shown when All families is selected.</div>':''}</div>`;}).join('')+'</div>'; }
+    return `<div class="lgrow"><div class="lgt">${h}</div>${items.map(([k,dot,l])=>`<button class="lg${MHIDE.has(k)?' off':''}" data-g="${k}"${dis?' disabled':''} aria-pressed="${!MHIDE.has(k)}">${dot}${l}</button>`).join('')}${dis?'<div class="lgnote" style="width:100%">Shown when All families is selected.</div>':''}</div>`;}).join('')+'</div>'; }
 /* remember where the map was (view, open bubble, scroll in its list) so Back returns to the same spot */
 const MVIEW={};
 function mapMemory(key,markers){ const v=MVIEW[key]; let restored=false;
@@ -4473,7 +4474,7 @@ function mapDeclutter(M){
     L.forEach(k=>{ const r=k.r+1; boxes.push([k.q.x-r,k.q.y-r,k.q.x+r,k.q.y+r]); });
     L.sort((a,b)=>b.pr-a.pr);
     L.forEach(k=>{ const {x,y}=k.q, w=k.el.offsetWidth-12, h=k.el.offsetHeight-6, v=h, P=6;
-      if(k.t._d0==='center'){ boxes.push([x-w/2,y-h/2,x+w/2,y+h/2]); return; }
+      if(k.t._d0==='center'){ if(k.el.classList.contains('mtoff')) return; const o=k.t.options.offset, cx=x+(o.x||0), cy=y+(o.y||0); boxes.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]); return; }
       const r=Math.max(4,k.r-2);
       const bx=(d,o)=>{ const ax=x+o[0], ay=y+o[1]; return d==='right'?[ax+P+6,ay-v/2,ax+P+6+w,ay+v/2]:d==='left'?[ax-P-6-w,ay-v/2,ax-P-6,ay+v/2]:d==='top'?[ax-w/2,ay-P-3-h,ax+w/2,ay-P-3]:[ax-w/2,ay+P+3,ax+w/2,ay+P+3+h]; };
       const C=[['right',[r,0]],['left',[-r,0]],['top',[0,-r]],['bottom',[0,r]],['right',[r-2,-v]],['right',[r-2,v]],['left',[-r+2,-v]],['left',[-r+2,v]],['top',[0,-r-v]],['bottom',[0,r+v]]];
@@ -6209,25 +6210,29 @@ const MFCOL={Williams:'#9a3b28',Layton:'#2f6b8a',Newman:'#5d8a33',Wolcott:'#c08a
 /* the abstract a map ring is coloured by: the chosen family's own colour when one is picked, otherwise each record's workbook */
 function mRingFam(rs){ const f=mState.f, one=f&&(MFCOL[f]?f:(f==='Grover'||f==='Stout')?'Bowne':(qSur().wb||{})[f]), o={}; if(one&&MFCOL[one]){ o[one]=rs.length; return o; } rs.forEach(r=>o[r.f]=(o[r.f]||0)+1); return o; }
 /* soft=true draws the township-only ring: paler, dotted, hollow */
-function mDonut(fam,n,s,soft,bare){ const tot=Object.values(fam).reduce((a,b)=>a+b,0)||1, r=s/2-4, c=2*Math.PI*r, fs=s<30?11:13; let off=0, seg='';
+function mDonut(fam,n,s,soft,bare,dot){ const tot=Object.values(fam).reduce((a,b)=>a+b,0)||1, r=s/2-4, c=2*Math.PI*r, fs=s<30?11:13; let off=0, seg='';
   const L=Object.entries(fam).sort((a,b)=>b[1]-a[1]);
   if(soft){ const N=Math.max(10,Math.round(c/6.6)); let acc=0, k=0; const at=i=>{ while(k<L.length-1&&(i+.5)/N*tot>acc+L[k][1]){ acc+=L[k][1]; k++; } return L[k][0]; };
     for(let i=0;i<N;i++){ const a=-Math.PI/2+(i+.5)/N*2*Math.PI; seg+=`<circle cx="${(s/2+r*Math.cos(a)).toFixed(1)}" cy="${(s/2+r*Math.sin(a)).toFixed(1)}" r="2.1" fill="${MFCOL[at(i)]||'#8f8574'}"/>`; } seg=`<g class="mcldots">${seg}</g>`; }
   else seg=L.map(([f,v])=>{ const len=v/tot*c, h=`<circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${MFCOL[f]||'#8f8574'}" stroke-width="${s<30?4.5:5.5}" stroke-dasharray="${len.toFixed(2)} ${(c-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${s/2} ${s/2})"/>`; off+=len; return h; }).join('');
-  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" class="mclbg${soft?' soft':''}"/>${seg}${bare?'':`<text x="50%" y="50%" dy=".35em" text-anchor="middle" class="mclt${soft?' soft':''}" style="font-size:${fs}px">${n>999?(n/1000).toFixed(1)+'k':n}</text>`}</svg>`; }
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" class="mclbg${soft?' soft':''}"/>${seg}${dot?`<circle cx="${s/2}" cy="${s/2}" r="${s<30?3.2:4.2}" class="mcldot"/>`:''}${bare?'':`<text x="50%" y="50%" dy=".35em" text-anchor="middle" class="mclt${soft?' soft':''}" style="font-size:${fs}px">${n>999?(n/1000).toFixed(1)+'k':n}</text>`}</svg>`; }
 /* three stages: zoomed out (under 10.5) everything near by, township-only records included, joins one plain ring; closer in, the
-   records tied to a spot keep solid rings and each township's own records stand apart as a pale dotted ring; from 11.5 the pins show */
+   records tied to a spot keep solid rings and each township's own records stand apart as a pale dotted ring; from 11.5 every place has its
+   own ring and name, and an exact or identified spot carries a dot at its centre instead of the number */
 function mapCluster(M,MK,MKR,by){ const grp=L.layerGroup().addTo(M), all=Object.keys(MK).filter(k=>PL[k]&&by[k]), isT=k=>PL[k].tier==='township', tw=all.filter(isT), nm=k=>PL[k].label.split(/[(/–—,]/)[0].trim();
   const fams={}; all.forEach(k=>Object.keys(mRingFam(by[k])).forEach(f=>fams[f]=1)); const mp=document.getElementById('map');
   if(mp&&!document.getElementById('mfk')) mp.insertAdjacentHTML('afterend',`<div class="mfk" id="mfk"><span id="mfkt"></span>${FAMS.filter(f=>fams[f]).map(f=>`<span><i style="background:${MFCOL[f]}"></i>${esc(fname(f))}</span>`).join('')}<span id="mfks" class="mfks"></span></div>`);
   const kc=(Object.keys(fams).length===1&&MFCOL[Object.keys(fams)[0]])||'#2f6b8a', kA=`<svg width="26" height="12"><path d="M2 6H24" stroke="${kc}" stroke-width="5"/></svg>`, kB=`<svg width="26" height="12" class="mcldots">${[4,10,16,22].map(x=>`<circle cx="${x}" cy="6" r="2.1" fill="${kc}"/>`).join('')}</svg>`;
   const key=st=>{ const a=document.getElementById('mfkt'), b=document.getElementById('mfks'); if(!a) return;
     a.textContent=st===0?'Each ring counts every document around it. Its colours show whose records they are:':'Colours show whose records they are:';
-    b.innerHTML=st===0?'Tap a ring to zoom in.':`<span>${st===1?kA+'tied to a village, farm or closer':''}</span><span>${kB}known only by township</span>`; };
+    b.innerHTML=st===0?'Tap a ring to zoom in.':`<span>${kA}${st===1?'tied to a village, farm or closer':'near this place'}</span>${st===2?`<span>${kD}exact or identified spot</span>`:''}<span>${kB}known only by township</span>`; };
   const off={opacity:0,fillOpacity:0};
-  Object.values(MK).concat(Object.values(MKR)).forEach(m=>{ if(m) m._st0={opacity:m.options.opacity,fillOpacity:m.options.fillOpacity}; });
+  Object.values(MK).concat(Object.values(MKR)).forEach(m=>{ if(m) { m._st0={opacity:m.options.opacity,fillOpacity:m.options.fillOpacity}; m._r0=m.options.radius; } });
+  const isX=k=>PL[k].tier==='exact'||PL[k].tier==='site', kD=`<svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="${kc}" stroke-width="2.6"/><circle cx="7" cy="7" r="2" class="mcldot"/></svg>`;
   tw.forEach(k=>{ const t=MK[k].getTooltip(); if(t){ t._d0='center'; t._o0=L.point(0,0); } });
-  const state=(k,v)=>[MK[k],MKR[k]].forEach(m=>{ if(!m) return; if(v==='gone'){ if(M.hasLayer(m)) M.removeLayer(m); } else { if(!M.hasLayer(m)) m.addTo(M); m.setStyle(v==='ghost'?off:m._st0); } });
+  const state=(k,v)=>[MK[k],MKR[k]].forEach(m=>{ if(!m) return; const t=m.getTooltip&&m.getTooltip(), el=t&&t.getElement(); if(el&&!isT(k)) el.classList.toggle('mtoff',v==='gone'); if(v==='gone'){ if(!M.hasLayer(m)) m.addTo(M); m.setStyle(off); m.setRadius(1); } else { if(!M.hasLayer(m)) m.addTo(M); m.setStyle(v==='ghost'?off:m._st0); if(m._r0) m.setRadius(m._r0); } });
+  const state0=m=>{ if(M.hasLayer(m)) M.removeLayer(m); };
+  const plain=k=>{ const t=MK[k].getTooltip(); if(t&&t._n0) t.setContent(t._n0); };
   const size=n=>Math.round(n<10?26:Math.min(62,28+Math.sqrt(n)*1.15));
   /* township names: beside their ring, on the clearest side; left off when there is no clear side */
   const label=(R,close)=>{ const put=[], ob=R.map(g=>[g.p.x-g.s/2,g.p.y-g.s/2,g.p.x+g.s/2,g.p.y+g.s/2]), hit=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
@@ -6241,11 +6246,19 @@ function mapCluster(M,MK,MKR,by){ const grp=L.layerGroup().addTo(M), all=Object.
         if(bh>w*h*.18){ el.classList.add('mtoff'); return; } put.push(bb); }
       t.options.direction='center'; t.options.offset=L.point(o[0],o[1]); t.update(); }); };
   /* join whatever would overlap, largest first, until every ring has its own room */
-  const join=(ks,soft)=>{ let G=ks.map(k=>({ks:[k],n:by[k].length,la:PL[k].lat,lo:PL[k].lon,soft})); G.forEach(g=>{ g.p=M.latLngToLayerPoint([g.la,g.lo]); g.s=size(g.n); }); let go=true;
-    while(go){ go=false; G.sort((a,b)=>b.n-a.n); outer: for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const a=G[i], b=G[j]; if(a.p.distanceTo(b.p)<(a.s+b.s)/2*.94){ const n=a.n+b.n; a.la=(a.la*a.n+b.la*b.n)/n; a.lo=(a.lo*a.n+b.lo*b.n)/n; a.n=n; a.ks=a.ks.concat(b.ks); a.p=M.latLngToLayerPoint([a.la,a.lo]); a.s=size(n); G.splice(j,1); go=true; break outer; } } } return G; };
+  const join=(ks,soft,fac=.94,sz=size)=>{ let G=ks.map(k=>({ks:[k],n:by[k].length,la:PL[k].lat,lo:PL[k].lon,soft})); G.forEach(g=>{ g.p=M.latLngToLayerPoint([g.la,g.lo]); g.s=sz(g.n); }); let go=true;
+    while(go){ go=false; G.sort((a,b)=>b.n-a.n); outer: for(let i=0;i<G.length;i++) for(let j=i+1;j<G.length;j++){ const a=G[i], b=G[j]; if(a.p.distanceTo(b.p)<(a.s+b.s)/2*fac){ const n=a.n+b.n; a.la=(a.la*a.n+b.la*b.n)/n; a.lo=(a.lo*a.n+b.lo*b.n)/n; a.n=n; a.ks=a.ks.concat(b.ks); a.p=M.latLngToLayerPoint([a.la,a.lo]); a.s=sz(n); G.splice(j,1); go=true; break outer; } } } return G; };
   const run=()=>{ if(MAP!==M||!M._loaded) return; grp.clearLayers(); const z=M.getZoom(), st=z<10.5?0:z<11.5?1:2; key(st);
-    if(st===2){ all.forEach(k=>state(k,isT(k)?'ghost':'on')); tw.forEach(k=>{ const m=MK[k]; m.setStyle({fillOpacity:.04}); const s=Math.round(m.getRadius()*2+8); L.marker(m.getLatLng(),{pane:'pins',interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'mcl mclq',html:mDonut(mRingFam(by[k]),by[k].length,s,true,true),iconSize:[s,s]})}).addTo(grp); });
+    if(st===2){ const G=join(all.filter(k=>!isT(k)),false,.84,n=>Math.round(Math.min(54,26+Math.sqrt(n)*1.5)));
+      G.forEach(g=>{ g.top=g.ks.slice().sort((a,b)=>by[b].length-by[a].length)[0]; });
+      G.forEach(g=>{ const x=g.ks.length===1&&isX(g.top), m=MK[g.top]; g.ks.forEach(k=>state(k,k===g.top?'ghost':'gone')); if(MKR[g.top]) state0(MKR[g.top]); m.setRadius(g.s/2);
+        const t=m.getTooltip(); if(t){ if(!t._n0) t._n0=t.getContent(); t.setContent(x?`${t._n0} <small class="mn">${g.n}</small>`:t._n0); }
+        const mk=L.marker([g.la,g.lo],{pane:'pins',zIndexOffset:x?6000:5000-g.n,keyboard:false,icon:L.divIcon({className:'mcl',html:mDonut(mRingFam(g.ks.flatMap(k=>by[k])),g.n,g.s,false,x,x),iconSize:[g.s,g.s]})}).addTo(grp);
+        mk.on('click',()=>{ if(g.ks.length===1) m.openPopup(); else { const B=L.latLngBounds(g.ks.map(k=>[PL[k].lat,PL[k].lon])); M.setView(B.getCenter(),Math.min(16,Math.max(M.getZoom()+1,Math.min(M.getZoom()+3,M.getBoundsZoom(B.pad(.4)))))); } }); });
+      tw.forEach(k=>{ state(k,'ghost'); const m=MK[k], c=M.latLngToLayerPoint(m.getLatLng()); m.setStyle({fillOpacity:.04}); let s=Math.round(m._r0*2+8); G.forEach(g=>{ const d=c.distanceTo(M.latLngToLayerPoint([g.la,g.lo])); if(d<g.s*.7) s=Math.max(s,g.s+16+Math.round(d*2)); }); m.setRadius(s/2-4);
+        L.marker(m.getLatLng(),{pane:'pins',interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'mcl mclq',html:mDonut(mRingFam(by[k]),by[k].length,s,true,true),iconSize:[s,s]})}).addTo(grp); });
       label([],true); return; }
+    all.forEach(k=>{ if(!isT(k)) plain(k); });
     const R=st===0?join(all,false):[...join(all.filter(k=>!isT(k)),false),...join(tw,true)];
     if(st===1){ /* a township ring steps aside from the solid ring it would sit under */
       const S=R.filter(g=>!g.soft); R.filter(g=>g.soft).forEach(g=>{ for(let t=0;t<14;t++){ const b=R.filter(q=>q!==g).map(q=>[q,(q.s+g.s)/2+1-g.p.distanceTo(q.p)]).sort((x,y)=>y[1]-x[1])[0]; if(!b||b[1]<=0) break; let dx=g.p.x-b[0].p.x, dy=g.p.y-b[0].p.y, d=Math.hypot(dx,dy); if(d<1){ dx=-1; dy=-.4; d=1.08; } g.p=L.point(g.p.x+dx/d*b[1],g.p.y+dy/d*b[1]); } const q=M.layerPointToLatLng(g.p); g.la=q.lat; g.lo=q.lng; }); }
@@ -6442,7 +6455,7 @@ html.dark .chip.on,html.dark .mrelseg button.on{color:#14202b!important}
 
 .mcl{background:none!important;border:0!important;cursor:pointer}
 .mcl svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
-.mclbg.soft{fill-opacity:.72}.mcldots{opacity:.8}.mclt.soft{font-weight:600!important;opacity:.8}.mclq{pointer-events:none!important}.mclq svg{filter:none!important}.mclq .mclbg{fill-opacity:0!important}.mtoff{display:none!important}.plabel small{display:block;font-size:11.5px;font-weight:500;opacity:.8;line-height:1;text-align:center}.mfks{display:flex;flex-wrap:wrap;gap:2px 14px;width:100%}.mfks svg{vertical-align:-1px;margin-right:5px}
+.mcldot{fill:#284860}html.dark .mcldot{fill:#e9e3d6}.plabel small.mn{display:inline;font-size:.9em;margin-left:2px}.lg svg{vertical-align:-3px;margin-right:5px}.mclbg.soft{fill-opacity:.72}.mcldots{opacity:.8}.mclt.soft{font-weight:600!important;opacity:.8}.mclq{pointer-events:none!important}.mclq svg{filter:none!important}.mclq .mclbg{fill-opacity:0!important}.mtoff{display:none!important}.plabel small{display:block;font-size:11.5px;font-weight:500;opacity:.8;line-height:1;text-align:center}.mfks{display:flex;flex-wrap:wrap;gap:2px 14px;width:100%}.mfks svg{vertical-align:-1px;margin-right:5px}
 .mclbg{fill:#fffdf9}.mclt{font:700 13px 'Source Sans 3',system-ui,sans-serif;fill:#284860}
 html.dark .mcldots{opacity:.72;filter:brightness(1.35)}html.dark .mclbg{fill:#1c1a17}html.dark .mclt{fill:#e9e3d6}
 .mfk{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12.5px;color:var(--muted);margin:8px 2px 0}

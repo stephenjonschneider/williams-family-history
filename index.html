@@ -4237,6 +4237,7 @@ function recFilter(skip){
   let L=D.records;
   if(rState.nw) L=L.filter(isNew);
   if(rState.pp&&P[rState.pp]){const S=new Set([...(P[rState.pp].rec||[]),...(P[rState.pp].recn||[])]); L=L.filter(r=>S.has(r.id));}
+  if(rState.plc) L=L.filter(r=>rState.plc.ids.has(r.id));
   L=L.filter(r=>(skip==='f'||!rState.fs.length||rState.fs.some(f=>inF(r,f)))&&(skip==='t'||!rState.ts.length||rState.ts.includes(r.tk))&&(!rState.map||r.pl)&&(!rState.dl||isDL(r))&&(!rState.rl||(rState.rl==='rel')===recKin(r))&&(!rState.img||isImg(r)));
   if(yr&&skip!=='y') L=L.filter(r=>{const y=ryr(r); return y!==null&&y>=yr[0]&&y<=yr[1]});
   if(q){const T=qTerms(q);L=L.filter(r=>qMatch([r.id,r.t,r.hd,r.g1,r.g2,r.loc,r.desc,r.adj,r.wit,r.off,r.dr,r.an].join(' '),T))}
@@ -4246,7 +4247,7 @@ function recFilter(skip){
   if(rState.web&&!rFiltered()){ let W=webSources(); if(q){const T=qTerms(q); W=W.filter(w=>qMatch([w.t,w.u,w.used.join(' ')].join(' '),T));} L=L.concat(W); }
   return L;
 }
-const rFiltered=()=>!!(rState.fs.length||rState.ts.length||rState.yr||rState.map||rState.nw||rState.dl||rState.rl||rState.img||rState.pp);
+const rFiltered=()=>!!(rState.fs.length||rState.ts.length||rState.yr||rState.map||rState.nw||rState.dl||rState.rl||rState.img||rState.pp||rState.plc);
 const SORTS=[['old','Oldest first'],['new','Newest first'],['add','Recently added'],['fam','By family']];
 function rddLabel(k){
   if(k==='f') return !rState.fs.length?'All':rState.fs.length===1?rState.fs[0]:rState.fs.length+' families';
@@ -4254,11 +4255,13 @@ function rddLabel(k){
   const y=yrRange(rState.yr); return y?y[2]:'All'; }
 function vRecords(){
   setTab('records'); rNorm();
-  const pp=rState.pp&&P[rState.pp];
+  const pp=rState.pp&&P[rState.pp], plc=rState.plc&&PL[rState.plc.id]?rState.plc:null;
   const nNew=D.records.filter(isNew).length;
-  app.innerHTML=topBar('Records')+`<div class="wrap rwrap">
+  app.innerHTML=topBar('Records',!!rState.plb)+`<div class="wrap rwrap">
   ${pp?`<div class="card small" style="display:flex;align-items:center;gap:8px;padding:10px 12px"><div style="flex:1"><div class="tiny muted">Documents for</div><b>${esc(pp.n)}</b>${gtag(pp)} <span class="muted">${esc(years(pp))}</span></div><button class="chip" id="rpx">✕ Clear</button></div>
   <div class="chips" style="margin-top:-4px"><button class="chip" id="rpname">Search every record for “${esc(pp.n.split(' ')[0])} ${esc(pp.n.split(' ').slice(-1)[0])}” instead</button></div>`:''}
+  ${plc?`<div class="card small" style="display:flex;align-items:center;gap:8px;padding:10px 12px"><div style="flex:1"><div class="tiny muted">Documents on the map at</div><b>${esc(PL[plc.id].label)}</b> <span class="muted">${plc.ids.size.toLocaleString()}${plc.f&&plc.f!=='Other'?' · '+esc(mSurLabel(plc.f)):''}</span></div><button class="chip" id="rlx">✕ Clear</button></div>
+  <div class="chips" style="margin-top:-4px"><button class="chip" id="rlword">Search every record for “${esc(plWord(PL[plc.id]))}” instead</button></div>`:''}
   <input class="search" id="rq" type="search" placeholder="Search parties, places, words…" value="${esc(rState.q)}" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="rdds">${[['f','Family'],['t','Type'],['y','Years']].map(([k,l])=>`<button class="rdd ${(k==='f'?rState.fs.length:k==='t'?rState.ts.length:rState.yr)?'on':''}" data-dd="${k}" data-l="${l}"><span>${esc(rddLabel(k)==='All'?l:rddLabel(k))}</span><b>▾</b></button>`).join('')}</div>
   <div class="chips rqk">${nNew?`<button class="chip ${rState.nw?'on':''}" data-k="nw">New (${nNew})</button>`:''}<button class="chip ${rState.dl?'on':''}" data-k="dl">My direct line</button><button class="chip ${rState.rl==='rel'?'on':''}" data-k="rel">Relatives</button><button class="chip ${rState.rl==='non'?'on':''}" data-k="non">Not linked to family</button><button class="chip ${rState.map?'on':''}" data-k="map">On the map</button><button class="chip ${rState.img?'on':''}" data-k="img">Original images</button><button class="chip ${rState.web?'on':''}" data-k="web" title="Add the online sources cited in the Lives stories to this list">🌐 Web (${webSources().length})</button></div>
@@ -4317,11 +4320,17 @@ function vRecords(){
   document.querySelector('.rqk').onclick=e=>{const b=e.target.closest('[data-k]'); if(!b) return; const k=b.dataset.k; if(k==='rel'||k==='non') rState.rl=rState.rl===k?'':k; else rState[k]=!rState[k]; upd(true);};
   document.getElementById('rsort').onchange=e=>{rState.sort=e.target.value; upd(false);};
   document.getElementById('rq').oninput=e=>{rState.q=e.target.value;rState.lim=60;draw()};
-  document.getElementById('rshow').onclick=()=>{ mState.ids=new Set(LASTREC.filter(r=>r.pl&&!r.web).map(r=>r.id)); mState.label=pp?('Documents for '+pp.n):(rState.q||rFiltered()?'Your record search':'All records'); mState.f=''; go('map'); };
+  document.getElementById('rshow').onclick=()=>{ mState.ids=new Set(LASTREC.filter(r=>r.pl&&!r.web).map(r=>r.id)); mState.label=pp?('Documents for '+pp.n):plc&&!rState.q?('Documents at '+PL[plc.id].label):(rState.q||rFiltered()?'Your record search':'All records'); mState.f=''; go('map'); };
+  if(plc){ document.getElementById('rlx').onclick=()=>{rState.plc=null;rState.lim=60;vRecords()}; document.getElementById('rlword').onclick=()=>{rState.q=plWord(PL[plc.id]);rState.plc=null;rState.lim=60;vRecords()}; }
   const x=document.getElementById('rpx'); if(x) x.onclick=()=>{rState.pp='';vRecords()};
   const pn=document.getElementById('rpname'); if(pn) pn.onclick=()=>{const t0=pp.n.split(' '); rState.q=(t0[0]+' '+t0[t0.length-1]); rState.pp=''; vRecords()};
   pills(); draw();
 }
+/* the documents behind one map ring, exactly as counted there; Back returns to the map with the same list open */
+let PLIDS=null;
+function openPlaceRecords(){ const x=PLIDS; if(!x) return; rState={q:'',f:'',t:'',fs:[],ts:[],yr:'',sort:'old',map:false,dl:false,img:false,lim:60,pp:'',nw:false,plc:{id:x.id,ids:new Set(x.ids),f:x.f},plb:true}; go('records'); }
+/* the plain place word to search for: "Town of Shrewsbury" gives Shrewsbury */
+const plWord=pl=>pl.label.split(/[(/–—,]/)[0].replace(/^Town of /i,'').replace(/ (Township|Twp|village)\b.*$/i,'').trim();
 function openPersonRecords(id){ rState={q:'',f:'',t:'',fs:[],ts:[],yr:'',sort:'old',map:false,dl:false,img:false,lim:60,pp:id,nw:false}; go('records'); }
 const RF=[['dr','Date as recorded'],['t','Record type'],['g1','Grantor / party 1'],['g2','Grantee / party 2'],['cons','Consideration'],['ac','Acreage'],['loc','Locality'],['desc','Abstract'],['adj','Adjoiners'],['wit','Witnesses'],['off','Officials'],['an','Analysis / identity'],['conf','Confidence'],['cb','Courses / bearings'],['cit','Source / citation'],['ss','Source status']];
 function vRecord(id){
@@ -4378,8 +4387,9 @@ function mkMap(){
   MAP=L.map('map',{zoomControl:true,attributionControl:false,minZoom:6,maxZoom:16,preferCanvas:true,zoomSnap:.5}).setView([40.2,-74.17],innerWidth>=1024&&innerHeight>=860?10.5:10);
   MAP.createPane('pins').style.zIndex=650; MAP.createPane('lbl').style.zIndex=640;
   const land=JSON.parse(document.getElementById('land').textContent);
-  L.geoJSON({type:'Feature',geometry:land},{style:{color:isDark()?'#4a4337':'#c9bda3',weight:.6,fillColor:isDark()?'#1f1d1a':'#f4f0e3',fillOpacity:1},interactive:false}).addTo(MAP);
+  MAP._land=L.geoJSON({type:'Feature',geometry:land},{style:{color:isDark()?'#4a4337':'#c9bda3',weight:.6,fillColor:isDark()?'#1f1d1a':'#f4f0e3',fillOpacity:1},interactive:false}).addTo(MAP);
   JSON.parse(document.getElementById('counties').textContent).forEach(c=>{c.rings.forEach(r=>L.polyline(r.map(([x,y])=>[y,x]),{color:isDark()?'#a3947a':'#8f7f62',weight:1.4,dashArray:'6 4 2 4',opacity:.7,interactive:false}).addTo(MAP))});
+  mViewCtl(MAP);
   const m=MAP; loadBase().then(B=>{ if(!B||MAP!==m) return; drawBase(B); }).catch(()=>{});
   return L.svg({pane:'pins'});
 }
@@ -4643,9 +4653,10 @@ function vMap(focus){
     m.bindTooltip(pl.label.split(/[(/–—,]/)[0].trim(),{permanent:true,direction:pl.tier==='township'?'center':pl.tier==='exact'?'bottom':'right',className:'plabel '+cls+(pl.tier==='exact'?' exact':''),pane:'lbl',offset:pl.tier==='township'?[0,0]:pl.tier==='exact'?[0,6]:[rad/2+2,0]});
     rs.sort((a,b)=>String(a.sd).localeCompare(String(b.sd)));
     m.bindPopup(()=>(pl.id==='miery'?`<img src="${IMG.survey}" style="width:100%;border-radius:4px;margin-bottom:6px" alt="">`:'')+`<b>${esc(pl.label)}</b><div class="tiny muted">${rs.length} record${rs.length>1?'s':''} · ${TIERTXT[pl.tier]||''}</div>${pl.src?`<div class="tiny" style="margin-top:3px"><b>Located from:</b> ${esc(pl.src)}</div>`:''}`+(()=>{const ln=mapDocRow;
-      const H=rs.filter(r=>recTie(r)==='home'), F=rs.filter(r=>recTie(r)!=='home'); let n=0; const cap=100; let out='';
-      [[H,'Lived or held land here'],[F,'Named or visiting']].forEach(([A,t])=>{ if(!A.length) return; out+=`<div class="pphead">${t} (${A.length})</div>`; A.forEach(r=>{ if(n++<cap) out+=ln(r); }); });
-      return out+(rs.length>cap?`<div class="tiny muted">…and ${rs.length-cap} more (use Records › On the map)</div>`:'');})(),{maxWidth:280,maxHeight:Math.round(innerHeight*.55)});
+      const H=rs.filter(r=>recTie(r)==='home'), F=rs.filter(r=>recTie(r)!=='home'); const cap=100; let out=''; const hn=Math.min(H.length,Math.max(70,cap-F.length)), fn=Math.min(F.length,cap-hn);
+      [[H,'Lived or held land here',hn],[F,'Named or visiting',fn]].forEach(([A,t,k])=>{ if(!A.length) return; out+=`<div class="pphead">${t} (${A.length})</div>`; A.slice(0,k).forEach(r=>{ out+=ln(r); }); if(A.length>k) out+=`<div class="tiny muted mdmore">…and ${(A.length-k).toLocaleString()} more</div>`; });
+      if(rs.length>hn+fn) PLIDS={id:pl.id,ids:rs.map(r=>r.id),f:mState.f};
+      return out+(rs.length>hn+fn?`<a class="mdall" href="#records" onclick="event.preventDefault();openPlaceRecords()">See all ${rs.length.toLocaleString()} in Records ›</a>`:'');})(),{maxWidth:280,maxHeight:Math.round(innerHeight*.55)});
     if(focus===pl.id) focusMarker=m; MK[pl.id]=m;
   });
   const zc=()=>{const z=MAP.getZoom(),c=MAP.getContainer().classList;c.toggle('zlow',z<12);c.toggle('zmid',z<13)}; MAP.on('zoomend',zc); zc();
@@ -4663,33 +4674,83 @@ function vMap(focus){
 let BASE=null;
 function loadBase(){ if(BASE) return Promise.resolve(BASE); return fetch('basemap.json').then(r=>r.ok?r.json():null).then(j=>{BASE=j;return j}); }
 function dec(a){const out=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];out.push([y/1e5,x/1e5])}return out}
+/* map views: one choice, kept on the phone, used by every map */
+const MVIEWS=[['simple','Simple','Main roads, streams and towns','<path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2z"/>'],['streets','Streets','Every street, with its name','<path d="M7 3v18M17 3v18M3 9h18M3 16h18"/>'],['rivers','Rivers','Water stands out, roads fade back','<path d="M3 7c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 19c3-3 6 3 9 0s6 3 9 0"/>'],['sat','Satellite','The ground today, from the air','<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/>']];
+const MVMAX={simple:16,streets:17,rivers:16,sat:18};
+function mView(){ const v=store('wfh-mview'); return MVMAX[v]&&!mKid()?v:'simple'; }
+const mKid=()=>/^kid/.test(document.body.dataset.v||'');
+function mViewCtl(M){ if(mKid()) return; const box=M.getContainer().closest('.roadstage')||M.getContainer(); const el=document.createElement('div'); el.className='mvc'; const ico=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  el.innerHTML=`<button class="mvb" aria-expanded="false" aria-label="Map layers">${ico('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')}<span>Layers</span></button><div class="mvp" hidden role="radiogroup" aria-label="Map view">${MVIEWS.map(([k,l,d,p])=>`<button role="radio" data-v="${k}">${ico(p)}<span><b>${l}</b><i>${d}</i></span></button>`).join('')}</div>`;
+  box.appendChild(el); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
+  const cr=document.createElement('div'); cr.className='mvcr'; cr.hidden=true; box.appendChild(cr);
+  const b=el.firstChild, p=el.lastChild, open=o=>{ p.hidden=!o; b.setAttribute('aria-expanded',o); };
+  b.onclick=()=>open(p.hidden); M.on('click movestart',()=>open(false));
+  /* step aside while a list is open, so its close button stays in reach */
+  M.on('popupopen',()=>{ open(false); el.hidden=true; }); M.on('popupclose',()=>{ el.hidden=false; });
+  p.onclick=e=>{ const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
+  mViewSet(M); }
+function mViewSet(M){ const v=mView(), c=M.getContainer(), box=c.closest('.roadstage')||c;
+  MVIEWS.forEach(([k])=>c.classList.toggle('mv-'+k,k===v)); box.querySelectorAll('.mvp [data-v]').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===v));
+  if(M._land){ if(v==='sat'){ if(M.hasLayer(M._land)) M.removeLayer(M._land); } else if(!M.hasLayer(M._land)){ M._land.addTo(M); M._land.bringToBack(); } }
+  const cr=box.querySelector('.mvcr');
+  if(v==='sat'){ if(!M._sat){ let bad=0, ok=0; const note=()=>{ if(cr) cr.textContent=!ok&&bad>2?'The satellite view needs an internet connection.':'Imagery: NJ Office of GIS, 2020 · USGS'; };
+      /* the whole country from USGS; from zoom 14 the state's sharper one-foot pictures go on top. Nothing is stored in the app. */
+      const us=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18}), nj=L.tileLayer('https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer/tile/{z}/{y}/{x}',{minZoom:14,maxZoom:18,bounds:[[38.85,-75.6],[41.4,-73.86]]});
+      [us,nj].forEach(t=>{ t.on('tileload',()=>{ ok++; note(); }); t.on('tileerror',()=>{ bad++; note(); }); }); M._sat=L.layerGroup([us,nj]); note(); }
+    M._sat.addTo(M); } else if(M._sat) M.removeLayer(M._sat);
+  if(cr) cr.hidden=v!=='sat';
+  M.setMaxZoom(MVMAX[v]); if(M._baseView) M._baseView(); }
 function drawBase(B){
-  const R=L.canvas({padding:.3});
+  const R=L.canvas({padding:.3}), M=MAP;
   const G={}; const grp=k=>G[k]||(G[k]=L.layerGroup());
-  const S={r1:{color:'#c25a3c',w:[2.4,3.4,4.4]},r2:{color:'#d99a45',w:[1.4,2,2.8]},r3:{color:isDark()?'#5e564a':'#b8ad9a',w:[.6,.9,1.4]},rl:{color:isDark()?'#9a9080':'#5e574c',w:[.9,1.1,1.3],dash:'5 4'},st:{color:'#3f86c2',w:[1.1,1.5,2]},su:{color:'#6fa6d2',w:[.5,.8,1.1]},dt:{color:'#86b6dc',w:[.4,.6,.9],dash:'3 3'}};
+  const dk=isDark(), S={r1:{color:'#c25a3c',w:[2.4,3.4,4.4]},r2:{color:'#d99a45',w:[1.4,2,2.8]},r3:{color:dk?'#5e564a':'#b8ad9a',w:[.6,.9,1.4]},rl:{color:dk?'#9a9080':'#5e574c',w:[.9,1.1,1.3],dash:'5 4'},st:{color:'#3f86c2',w:[1.1,1.5,2]},su:{color:'#6fa6d2',w:[.5,.8,1.1]},dt:{color:'#86b6dc',w:[.4,.6,.9],dash:'3 3'}};
+  const fade=dk?'#4b443b':'#cfc5b2', VS={simple:S,
+    streets:{...S,r3:{color:dk?'#7a7061':'#a4977f',w:[.6,1.3,2.4]},r2:{...S.r2,w:[1.4,2.4,3.8]},r1:{...S.r1,w:[2.4,3.8,5.4]}},
+    rivers:{...S,r1:{color:fade,w:[1.4,1.8,2.2]},r2:{color:fade,w:[.9,1.2,1.6]},rl:{color:fade,w:[.6,.8,1],dash:'5 4'},st:{color:dk?'#5fb0ee':'#1f6fb2',w:[1.6,2.8,3.8]},su:{color:dk?'#4f94c9':'#4b8fc6',w:[.7,1.3,2]},dt:{color:dk?'#4f94c9':'#6fa6d2',w:[.6,.9,1.3],dash:'3 3'}},
+    sat:{...S,st:{color:'#7cc4f5',w:[1.1,1.5,2]}}};
   if(!B.dec){ B.f.forEach(f=>f[3]=dec(f[2])); B.w.forEach(w=>w[3]=w[2].map(dec)); B.dec=1;
     // label anchors: one per name (longest part)
     const best={}; B.f.forEach(f=>{ if(!['st','r1','r2'].includes(f[0])) return; const nm=B.n[f[1]]; if(!nm) return; const k=f[0][0]+nm; if(!best[k]||f[3].length>best[k][3].length) best[k]=f; });
     const ex=s=>s.replace(/\bBrk\b/g,'Brook').replace(/\bBr\b/g,'Branch').replace(/\bCrk\b/g,'Creek').replace(/\bRiv\b/g,'River');
-    B.lab=Object.values(best).map(f=>{const c=f[3][Math.floor(f[3].length/2)];return {ll:c,n:f[0]==='st'?ex(B.n[f[1]]):B.n[f[1]],t:f[0],len:f[3].length}}).sort((a,b)=>b.len-a.len); }
+    B.lab=Object.values(best).map(f=>{const c=f[3][Math.floor(f[3].length/2)];return {ll:c,n:f[0]==='st'?ex(B.n[f[1]]):B.n[f[1]],t:f[0],len:f[3].length}}).sort((a,b)=>b.len-a.len);
+    /* named roads with the box each one fits in, so only those on screen are looked at */
+    const rd=s=>s.replace(/^State Rte /,'Route ').replace(/^US Hwy /,'US ').replace(/^I- ?/,'I-').replace(/^Co Rd /,'County Rd ');
+    B.rd=[]; B.f.forEach(f=>{ const nm=/^r[123]$/.test(f[0])&&B.n[f[1]]; if(!nm) return; let a=90,b=-90,c=180,d=-180; f[3].forEach(([y,x])=>{ if(y<a)a=y; if(y>b)b=y; if(x<c)c=x; if(x>d)d=x; }); B.rd.push([rd(nm),f[0],f[3],a,b,c,d]); }); }
   /* water drawn as fill only: no outlines, so the offshore zone boundaries in the ocean don't show */
-  B.w.forEach(w=>L.polygon(w[3],{renderer:R,stroke:false,weight:0,fillColor:isDark()?'#15222b':'#bcdcee',fillOpacity:1,interactive:false}).addTo(grp('water')));
+  B.w.forEach(w=>L.polygon(w[3],{renderer:R,stroke:false,weight:0,fillColor:dk?'#15222b':'#bcdcee',fillOpacity:1,interactive:false}).addTo(grp('water')));
   const lines={};
   B.f.forEach(f=>{const s=S[f[0]]; if(!s) return; const l=L.polyline(f[3],{renderer:R,color:s.color,weight:s.w[0],opacity:.95,dashArray:s.dash||null,interactive:false,lineCap:'round'}); l.addTo(grp(f[0])); (lines[f[0]]=lines[f[0]]||[]).push(l);});
   const ORDER=['water','dt','su','st','rl','r3','r2','r1'];
   const labels=L.layerGroup().addTo(MAP);
-  const refresh=()=>{ if(!MAP) return; const z=MAP.getZoom();
-    const show={water:true,st:true,r1:true,r2:z>=10,rl:z>=10,su:z>=11.5,dt:z>=12.5,r3:z>=12};
+  /* street names lie along their street, on the longest straight run in view; one per street */
+  const streets=(z,used)=>{ const b=M.getBounds(), s=b.getSouth(), n=b.getNorth(), w=b.getWest(), e=b.getEast(), sz=M.getSize(), C={}, big=z<14.5, fs=z>=16?11.5:10.5;
+    for(const r of B.rd){ if(r[4]<s||r[3]>n||r[6]<w||r[5]>e||(big&&r[1]==='r3')) continue; const P=r[2].map(q=>M.latLngToContainerPoint(q));
+      for(let i=0;i<P.length-1;i++){ let j=i+1; const a0=Math.atan2(P[j].y-P[i].y,P[j].x-P[i].x);
+        while(j<P.length-1){ const a=Math.atan2(P[j+1].y-P[j].y,P[j+1].x-P[j].x); let d=Math.abs(a-a0); if(d>Math.PI) d=2*Math.PI-d; if(d>.3) break; j++; }
+        const x=(P[i].x+P[j].x)/2, y=(P[i].y+P[j].y)/2, len=P[i].distanceTo(P[j]); if(x>12&&y>12&&x<sz.x-12&&y<sz.y-12){ const v=Math.min(len,260)-Math.hypot(x-sz.x/2,y-sz.y/2)*.12; if(!C[r[0]]||v>C[r[0]].v) C[r[0]]={v,len,x,y,a:Math.atan2(P[j].y-P[i].y,P[j].x-P[i].x),t:r[1]}; }
+        i=j-1; } }
+    let c=0; Object.entries(C).sort((a,b)=>a[1].t.localeCompare(b[1].t)||b[1].len-a[1].len).forEach(([nm,g])=>{ if(c>70) return; const tw=nm.length*fs*.54+6; if(g.t==='r3'&&g.len<tw*(z>=16?.6:.85)) return;
+      let a=g.a; if(a>Math.PI/2) a-=Math.PI; if(a<=-Math.PI/2) a+=Math.PI; const hw=(Math.abs(Math.cos(a))*tw+Math.abs(Math.sin(a))*12)/2, hh=(Math.abs(Math.sin(a))*tw+Math.abs(Math.cos(a))*12)/2; if(g.x<hw||g.y<hh||g.x>M.getSize().x-hw||g.y>M.getSize().y-hh) return;
+      if(used.some(u=>Math.abs(u.x-g.x)<hw+(u.w||26)&&Math.abs(u.y-g.y)<hh+(u.h||14))) return; used.push({x:g.x,y:g.y,w:hw,h:hh}); c++;
+      L.marker(M.containerPointToLatLng([g.x,g.y]),{pane:'lbl',interactive:false,keyboard:false,icon:L.divIcon({className:'baselbl bl-sn'+(g.t==='r3'?'':' bl-hw'),html:`<span style="transform:rotate(${(a*180/Math.PI).toFixed(1)}deg);font-size:${fs}px">${esc(nm)}</span>`,iconSize:null})}).addTo(labels); }); };
+  let CV='', LT=0;
+  const refresh=()=>{ if(!MAP||MAP!==M) return; const z=MAP.getZoom(), V=mView(), sat=V==='sat', riv=V==='rivers', T=VS[V];
+    const show=sat?{st:z>=11}:riv?{water:true,st:z>=8.5,r1:z>=8.5,r2:z>=11,rl:z>=12,su:z>=11.5,dt:z>=12.5}:{water:true,st:z>=8.5,r1:true,r2:z>=10,rl:z>=10,su:z>=11.5,dt:z>=12.5,r3:z>=12};
+    const wi=z<12?0:z<14?1:2; Object.entries(lines).forEach(([k,ls])=>{const w=T[k].w[wi], q=T[k].color+w; if(ls._w!==q){ls._w=q; ls.forEach(l=>l.setStyle({weight:w,color:T[k].color}))}});
+    if(CV!==V){ ORDER.forEach(k=>{ if(G[k]&&MAP.hasLayer(G[k])) MAP.removeLayer(G[k]); }); CV=V; }
     ORDER.forEach(k=>{const g=G[k]; if(!g) return; if(show[k]&&!MAP.hasLayer(g)) g.addTo(MAP); if(!show[k]&&MAP.hasLayer(g)) MAP.removeLayer(g);});
-    const wi=z<12?0:z<14?1:2; Object.entries(lines).forEach(([k,ls])=>{const w=S[k].w[wi]; if(ls._w!==w){ls._w=w; ls.forEach(l=>l.setStyle({weight:w}))}});
-    labels.clearLayers(); if(z<12) return;
+    clearTimeout(LT); LT=setTimeout(()=>names(z,V,sat,riv),170); };
+  const names=(z,V,sat,riv)=>{ if(MAP!==M||!M._loaded) return; labels.clearLayers(); if(z<(riv?10.5:12)&&!(V==='streets'&&z>=11.5)) return;
     const b=MAP.getBounds().pad(-.05); let n=0; const used=[];
     D.places.forEach(pl=>used.push(MAP.latLngToContainerPoint([pl.lat,pl.lon])));
-    for(const L0 of B.lab){ if(n>60) break; if(L0.t!=='st'&&z<13) continue; if(!b.contains(L0.ll)) continue;
-      const pt=MAP.latLngToContainerPoint(L0.ll); if(used.some(u=>Math.abs(u.x-pt.x)<95&&Math.abs(u.y-pt.y)<22)) continue; used.push(pt);
+    /* keep clear of the place names, the rings and the buttons already on the map */
+    { const mr=M.getContainer().getBoundingClientRect(); M.getContainer().parentNode.querySelectorAll('.leaflet-tooltip.plabel:not(.mdoff):not(.mtoff),.mcl,.mvb,.leaflet-control-zoom').forEach(e=>{ const q=e.getBoundingClientRect(); if(q.width&&q.right>mr.left&&q.left<mr.right&&q.bottom>mr.top&&q.top<mr.bottom) used.push({x:(q.left+q.right)/2-mr.left,y:(q.top+q.bottom)/2-mr.top,w:q.width/2,h:q.height/2-3,r:1}); }); }
+    const sn=V==='streets'||(sat&&z>=15); if(sn) streets(z,used);
+    for(const L0 of B.lab){ if(n>60) break; if(L0.t!=='st'&&(z<13||sn||riv||sat)) continue; if(!b.contains(L0.ll)) continue;
+      const pt=MAP.latLngToContainerPoint(L0.ll); const hw=L0.n.length*(riv?3.4:3)+4; if(used.some(u=>u.w?Math.abs(u.x-pt.x)<hw+u.w&&Math.abs(u.y-pt.y)<9+u.h:Math.abs(u.x-pt.x)<(riv?72:95)&&Math.abs(u.y-pt.y)<(riv?18:22))) continue; used.push({x:pt.x,y:pt.y,w:hw,h:9});
       L.marker(L0.ll,{pane:'lbl',interactive:false,icon:L.divIcon({className:'baselbl '+(L0.t==='st'?'bl-st':'bl-rd'),html:esc(L0.n),iconSize:null})}).addTo(labels); n++; }
   };
-  MAP.on('zoomend moveend',refresh); refresh();
+  MAP._baseView=refresh; MAP.on('zoomend moveend',refresh); refresh();
 }
 
 
@@ -6449,6 +6510,30 @@ html.dark body .baselbl{color:#8dbbe6!important;text-shadow:0 0 2px #11100f,0 0 
 html.dark .chip.on,html.dark .mrelseg button.on{color:#14202b!important}
 .leaflet-popup-content a.mdoc{display:flex;gap:9px;padding:7px 0;border-top:1px solid var(--line);line-height:1.3}
 .pphead+a.mdoc{border-top:0!important}
+.mdmore{padding:5px 0 2px 42px}
+/* map layers */
+.mvc{position:absolute;top:10px;right:10px;z-index:1050}
+.mvb{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 9px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--nvt);font:600 14px var(--body);box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
+.mvc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.mvp{position:absolute;right:0;top:44px;width:236px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:5px}
+.mvc[hidden],.mvp[hidden],.mvcr[hidden]{display:none}
+.mvp button{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--nvt);text-align:left;font-family:var(--body);cursor:pointer}
+.mvp b{display:block;font-size:15px;line-height:1.2}.mvp i{display:block;font-style:normal;font-size:12.5px;line-height:1.25;color:var(--muted)}
+.mvp [aria-checked=true]{background:var(--nv);color:#fff}.mvp [aria-checked=true] i{color:#dbe6ee}
+.mvcr{position:absolute;left:0;bottom:0;z-index:900;padding:2px 8px;font-size:11px;line-height:1.4;background:rgba(0,0,0,.6);color:#fff;border-radius:0 8px 0 11px;pointer-events:none}
+.roadstage .mvcr{bottom:auto;top:0;border-radius:0 0 8px 0}
+.roadstage .mvb{width:38px;padding:0;justify-content:center}.roadstage .mvb span{display:none}
+.mv-sat .mcl{filter:drop-shadow(0 0 3px rgba(0,0,0,.7))}
+.bl-sn span{display:block;font-weight:600;color:#54493a;text-shadow:0 0 2px #f4f0e3,0 0 2px #f4f0e3,0 0 3px #f4f0e3,0 0 4px #f4f0e3}
+.bl-sn.bl-hw span{color:#8a3d1f;font-weight:700}
+html.dark body .bl-sn span{color:#d8cebd;text-shadow:0 0 2px #1f1d1a,0 0 2px #1f1d1a,0 0 3px #1f1d1a,0 0 4px #1f1d1a}
+html.dark body .bl-sn.bl-hw span{color:#f0b56a}
+.mv-rivers .bl-st{font-size:13.5px;font-weight:600;color:#145a94}
+html.dark body .mv-rivers .bl-st{color:#8fd0ff!important}
+html body .mv-sat .leaflet-tooltip.plabel,html body .mv-sat .bl-st,html body .mv-sat .bl-sn span{color:#fff!important;text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000,0 0 7px #000!important}
+html body .mv-sat .bl-st{color:#bfe4ff!important}html body .mv-sat .bl-hw span{color:#ffd68f!important}
+html body .mv-sat.leaflet-container{background:#26302a!important}
+.leaflet-popup-content a.mdall{display:inline-block;margin-top:6px;padding:8px 0 4px;font-size:12px;font-weight:600}
 .mdoc .mdy{flex:0 0 34px;font-weight:700;color:var(--clay);font-variant-numeric:tabular-nums}
 .mdoc .mdb{flex:1;min-width:0}.mdoc .mdb b{color:var(--nvt)}.mdoc .gtag{font-size:10.5px;margin-left:3px}
 .mdoc .mdt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px}

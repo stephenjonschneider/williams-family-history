@@ -4717,6 +4717,11 @@ function mViewSet(M){ const v=mView(), c=M.getContainer(), box=c.closest('.roads
     T.forEach(t=>{ t.on('tileload',()=>{ ok++; note(); }); t.on('tileerror',()=>{ bad++; note(); }); }); M._pic=L.layerGroup(T).addTo(M); note(); }
   if(cr) cr.hidden=!MCRED[v];
   M.setMaxZoom(MVMAX[v]); if(M._baseView) M._baseView(); }
+const streamRank=(F,N)=>{ const T={}, L=P=>{ let s=0; for(let i=1;i<P.length;i++) s+=Math.hypot(P[i][0]-P[i-1][0],(P[i][1]-P[i-1][1])*.77); return s; }, K=f=>{ const c=f[3][0]; return N[f[1]]+Math.round(c[0]*4)+'|'+Math.round(c[1]*3); };
+  F.forEach(f=>{ if(f[0]==='st'){ const k=K(f); T[k]=(T[k]||0)+L(f[3]); } }); F.forEach(f=>f[4]=f[0]==='st'&&T[K(f)]<.14?'s2':f[0]); };
+/* rivers and streams west and north of Monmouth and Ocean (Census TIGER 2024): fetched only when a map reaches that way */
+let RIV=null, RIVP=null;
+function loadRiv(){ return RIVP||(RIVP=fetch('rivers-nj.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(j=>{ j.f.forEach(f=>f[3]=dec(f[2])); j.w.forEach(w=>w[3]=w[2].map(dec)); streamRank(j.f,j.n); RIV=j; return j; }).catch(()=>{ RIVP=null; return null; })); }
 function drawBase(B){
   const R=L.canvas({padding:.3}), M=MAP;
   const G={}; const grp=k=>G[k]||(G[k]=L.layerGroup());
@@ -4724,11 +4729,11 @@ function drawBase(B){
   const fade=dk?'#4b443b':'#cfc5b2', VS={simple:S,
     streets:{...S,r3:{color:dk?'#7a7061':'#a4977f',w:[.6,1.3,2.4]},r2:{...S.r2,w:[1.4,2.4,3.8]},r1:{...S.r1,w:[2.4,3.8,5.4]}},
     rivers:{...S,r1:{color:fade,w:[1.4,1.8,2.2]},r2:{color:fade,w:[.9,1.2,1.6]},rl:{color:fade,w:[.6,.8,1],dash:'5 4'},st:{color:dk?'#5fb0ee':'#1f6fb2',w:[1.6,2.8,3.8]},su:{color:dk?'#4f94c9':'#4b8fc6',w:[.7,1.3,2]},dt:{color:dk?'#4f94c9':'#6fa6d2',w:[.6,.9,1.3],dash:'3 3'}},
-    sat:{...S,st:{color:'#7cc4f5',w:[1.1,1.5,2]}},early:{...S,st:{color:'#1668ad',w:[1.4,2.2,3]}}}; VS.y1930=VS.cmp=VS.sat;
-  if(!B.dec){ B.f.forEach(f=>f[3]=dec(f[2])); B.w.forEach(w=>w[3]=w[2].map(dec)); B.dec=1;
+    sat:{...S,st:{color:'#7cc4f5',w:[1.1,1.5,2]}},early:{...S,st:{color:'#1668ad',w:[1.4,2.2,3]}}}; VS.y1930=VS.cmp=VS.sat; S.s2=S.st; Object.values(VS).forEach(v=>v.s2=v.st); VS.rivers.s2={...VS.rivers.st,w:[1,2,3]};
+  if(!B.dec){ B.f.forEach(f=>f[3]=dec(f[2])); B.w.forEach(w=>w[3]=w[2].map(dec)); streamRank(B.f,B.n); B.dec=1;
     // label anchors: one per name (longest part)
     const best={}; B.f.forEach(f=>{ if(!['st','r1','r2'].includes(f[0])) return; const nm=B.n[f[1]]; if(!nm) return; const k=f[0][0]+nm; if(!best[k]||f[3].length>best[k][3].length) best[k]=f; });
-    const ex=s=>s.replace(/\bBrk\b/g,'Brook').replace(/\bBr\b/g,'Branch').replace(/\bCrk\b/g,'Creek').replace(/\bRiv\b/g,'River');
+    const ex=B.ex=s=>s.replace(/\bBrk\b/g,'Brook').replace(/\bBr\b/g,'Branch').replace(/\bCrk\b/g,'Creek').replace(/\bRiv\b/g,'River').replace(/\bBk\b/g,'Brook').replace(/\bBch\b/g,'Branch').replace(/\bLk\b/g,'Lake').replace(/\bCnl\b/g,'Canal').replace(/\bFrk\b/g,'Fork');
     B.lab=Object.values(best).map(f=>{const c=f[3][Math.floor(f[3].length/2)];return {ll:c,n:f[0]==='st'?ex(B.n[f[1]]):B.n[f[1]],t:f[0],len:f[3].length}}).sort((a,b)=>b.len-a.len);
     /* named roads with the box each one fits in, so only those on screen are looked at */
     const rd=s=>s.replace(/^State Rte /,'Route ').replace(/^US Hwy /,'US ').replace(/^I- ?/,'I-').replace(/^Co Rd /,'County Rd ');
@@ -4736,8 +4741,13 @@ function drawBase(B){
   /* water drawn as fill only: no outlines, so the offshore zone boundaries in the ocean don't show */
   B.w.forEach(w=>L.polygon(w[3],{renderer:R,stroke:false,weight:0,fillColor:dk?'#15222b':'#bcdcee',fillOpacity:1,interactive:false}).addTo(grp('water')));
   const lines={};
-  B.f.forEach(f=>{const s=S[f[0]]; if(!s) return; const l=L.polyline(f[3],{renderer:R,color:s.color,weight:s.w[0],opacity:.95,dashArray:s.dash||null,interactive:false,lineCap:'round'}); l.addTo(grp(f[0])); (lines[f[0]]=lines[f[0]]||[]).push(l);});
-  const ORDER=['water','dt','su','st','rl','r3','r2','r1'];
+  B.f.forEach(f=>{const s=S[f[0]]; if(!s) return; const l=L.polyline(f[3],{renderer:R,color:s.color,weight:s.w[0],opacity:.95,dashArray:s.dash||null,interactive:false,lineCap:'round'}); l.addTo(grp(f[4])); (lines[f[4]]=lines[f[4]]||[]).push(l);});
+  let more=0; const LX=[]; const addRiv=()=>{ if(more===2||!RIV||MAP!==M) return; more=2;
+    RIV.w.forEach(w=>L.polygon(w[3],{renderer:R,stroke:false,weight:0,fillColor:dk?'#15222b':'#bcdcee',fillOpacity:1,interactive:false}).addTo(grp('water')));
+    const best={}; RIV.f.forEach(f=>{ const l=L.polyline(f[3],{renderer:R,color:S[f[0]].color,weight:S[f[0]].w[0],opacity:.95,dashArray:S[f[0]].dash||null,interactive:false,lineCap:'round'}); l.addTo(grp(f[4])); (lines[f[4]]=lines[f[4]]||[]).push(l);
+      const nm=f[0]==='st'&&RIV.n[f[1]]; if(nm){ const c=f[3][Math.floor(f[3].length/2)], k=nm+Math.round(c[0]*5)+'|'+Math.round(c[1]*4); if(!best[k]||f[3].length>best[k].len) best[k]={ll:c,n:B.ex(nm),t:'st',len:f[3].length}; } });
+    ['st','s2','su','dt'].forEach(k=>{ if(lines[k]) lines[k]._w=''; }); LX.push(...Object.values(best)); refresh(); };
+  const ORDER=['water','dt','su','s2','st','rl','r3','r2','r1'];
   const labels=L.layerGroup().addTo(MAP);
   /* street names lie along their street, on the longest straight run in view; one per street */
   const streets=(z,used)=>{ const b=M.getBounds(), s=b.getSouth(), n=b.getNorth(), w=b.getWest(), e=b.getEast(), sz=M.getSize(), C={}, big=z<14.5, fs=z>=16?11.5:10.5;
@@ -4753,9 +4763,11 @@ function drawBase(B){
   let CV='', LT=0;
   const refresh=()=>{ if(!MAP||MAP!==M) return; const z=MAP.getZoom(), V=mView(), far=MOLD[V]&&z<MOLDZ, sat=V==='sat'||!!MOLD[V], riv=V==='rivers', T=far?S:VS[V];
     if(MOLD[V]){ mLand(M,V); M.getContainer().classList.toggle('mv-air',!!MAIR[V]&&!far); M.getContainer().classList.toggle('mv-early',V==='early'&&!far); if(M._note) M._note(); }
+    if(z>=8.5&&!more){ const q=M.getBounds(); if(q.getWest()<-74.5||q.getNorth()>40.46&&q.getWest()<-74.2){ more=1; loadRiv().then(j=>{ if(j) addRiv(); else more=0; }); } }
     const show=far?{water:true,st:z>=8.5,r1:true}:sat?{st:z>=(V==='early'?10.5:11)}:riv?{water:true,st:z>=8.5,r1:z>=8.5,r2:z>=11,rl:z>=12,su:z>=11.5,dt:z>=12.5}:{water:true,st:z>=8.5,r1:true,r2:z>=10,rl:z>=10,su:z>=11.5,dt:z>=12.5,r3:z>=12};
     if(CV!==V+far){ ORDER.forEach(k=>{ if(G[k]&&MAP.hasLayer(G[k])) MAP.removeLayer(G[k]); }); CV=V+far; }
     const wi=z<12?0:z<14?1:2; Object.entries(lines).forEach(([k,ls])=>{const w=T[k].w[wi], q=T[k].color+w; if(ls._w!==q){ls._w=q; ls.forEach(l=>l.setStyle({weight:w,color:T[k].color}))}});
+    show.s2=show.st&&!far&&z>=(riv?10.5:10); { const wc=riv?(dk?'#24587d':'#8fc2e4'):(dk?'#15222b':'#bcdcee'); if(G.water&&G.water._c!==wc+more){ G.water._c=wc+more; G.water.setStyle?G.water.setStyle({fillColor:wc}):G.water.eachLayer(l=>l.setStyle({fillColor:wc})); } }
     ORDER.forEach(k=>{const g=G[k]; if(!g) return; if(show[k]&&!MAP.hasLayer(g)) g.addTo(MAP); if(!show[k]&&MAP.hasLayer(g)) MAP.removeLayer(g);});
     clearTimeout(LT); LT=setTimeout(()=>names(z,V,sat,riv),170); };
   const names=(z,V,sat,riv)=>{ if(MAP!==M||!M._loaded) return; labels.clearLayers(); if(z<(riv?10.5:12)&&!(V==='streets'&&z>=11.5)) return;
@@ -4764,8 +4776,8 @@ function drawBase(B){
     /* keep clear of the place names, the rings and the buttons already on the map */
     { const mr=M.getContainer().getBoundingClientRect(); M.getContainer().parentNode.querySelectorAll('.leaflet-tooltip.plabel:not(.mdoff):not(.mtoff),.mcl,.mvb,.leaflet-control-zoom').forEach(e=>{ const q=e.getBoundingClientRect(); if(q.width&&q.right>mr.left&&q.left<mr.right&&q.bottom>mr.top&&q.top<mr.bottom) used.push({x:(q.left+q.right)/2-mr.left,y:(q.top+q.bottom)/2-mr.top,w:q.width/2,h:q.height/2-3,r:1}); }); }
     const sn=V==='streets'||(V==='sat'&&z>=15); if(sn) streets(z,used);
-    for(const L0 of B.lab){ if(n>60) break; if(L0.t!=='st'&&(z<13||sn||riv||sat)) continue; if(!b.contains(L0.ll)) continue;
-      const pt=MAP.latLngToContainerPoint(L0.ll); const hw=L0.n.length*(riv?3.4:3)+4; if(used.some(u=>u.w?Math.abs(u.x-pt.x)<hw+u.w&&Math.abs(u.y-pt.y)<9+u.h:Math.abs(u.x-pt.x)<(riv?72:95)&&Math.abs(u.y-pt.y)<(riv?18:22))) continue; used.push({x:pt.x,y:pt.y,w:hw,h:9});
+    const seen={}; for(const L0 of LX.length?B.lab.concat(LX).sort((a,b)=>b.len-a.len):B.lab){ if(n>60) break; if(L0.t==='st'&&seen[L0.n]) continue; if(L0.t!=='st'&&(z<13||sn||riv||sat)) continue; if(!b.contains(L0.ll)) continue;
+      const pt=MAP.latLngToContainerPoint(L0.ll); const hw=L0.n.length*(riv?3.4:3)+4; if(used.some(u=>u.w?Math.abs(u.x-pt.x)<hw+u.w&&Math.abs(u.y-pt.y)<9+u.h:Math.abs(u.x-pt.x)<(riv?72:95)&&Math.abs(u.y-pt.y)<(riv?18:22))) continue; used.push({x:pt.x,y:pt.y,w:hw,h:9}); seen[L0.n]=1;
       L.marker(L0.ll,{pane:'lbl',interactive:false,icon:L.divIcon({className:'baselbl '+(L0.t==='st'?'bl-st':'bl-rd'),html:esc(L0.n),iconSize:null})}).addTo(labels); n++; }
   };
   MAP._baseView=refresh; MAP.on('zoomend moveend',refresh); refresh();
@@ -6546,6 +6558,7 @@ html.dark .chip.on,html.dark .mrelseg button.on{color:#14202b!important}
 .bl-sn.bl-hw span{color:#8a3d1f;font-weight:700}
 html.dark body .bl-sn span{color:#d8cebd;text-shadow:0 0 2px #1f1d1a,0 0 2px #1f1d1a,0 0 3px #1f1d1a,0 0 4px #1f1d1a}
 html.dark body .bl-sn.bl-hw span{color:#f0b56a}
+html body #map.mv-rivers{background:#8fc2e4!important}html.dark body #map.mv-rivers{background:#24587d!important}
 .mv-rivers .bl-st{font-size:13.5px;font-weight:600;color:#145a94}
 html.dark body .mv-rivers .bl-st{color:#8fd0ff!important}
 html body .mv-air .leaflet-tooltip.plabel,html body .mv-air .bl-st,html body .mv-air .bl-sn span{color:#fff!important;text-shadow:0 0 2px #000,0 0 3px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000,0 0 7px #000!important}

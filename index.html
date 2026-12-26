@@ -4688,14 +4688,15 @@ const MVMAX={simple:16,streets:17,rivers:16,sat:18,early:17,y1930:17,cmp:17};
 function mView(){ const v=store('wfh-mview'); return !MVMAX[v]||mKid()?'simple':v==='cmp'&&document.querySelector('.roadstage')?'sat':v; }
 const mKid=()=>/^kid/.test(document.body.dataset.v||'');
 function mViewCtl(M){ if(mKid()) return; const box=M.getContainer().closest('.roadstage')||M.getContainer(); const el=document.createElement('div'); el.className='mvc'; const ico=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-  el.innerHTML=`<button class="mvb" aria-expanded="false" aria-label="Map layers">${ico('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')}<span>Layers</span></button><div class="mvp" hidden role="radiogroup" aria-label="Map view">${MVIEWS.filter(v=>v[0]!=='cmp'||!box.classList.contains('roadstage')).map(([k,l,d,p,h])=>`${h?`<div class="mvh">${h}</div>`:''}<button role="radio" data-v="${k}">${ico(p)}<span><b>${l}</b><i>${d}</i></span></button>`).join('')}</div>`;
+  el.innerHTML=`<button class="mvb" aria-expanded="false" aria-label="Map layers">${ico('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')}<span>Layers</span></button><div class="mvp" hidden role="radiogroup" aria-label="Map view">${MVIEWS.filter(v=>v[0]!=='cmp'||!box.classList.contains('roadstage')).map(([k,l,d,p,h])=>`${h?`<div class="mvh">${h}</div>`:''}<button role="radio" data-v="${k}">${ico(p)}<span><b>${l}</b><i>${d}</i></span></button>`).join('')}${box.classList.contains('roadstage')?'':'<div class="mvh">On top</div><button role="switch" data-sw="land"><svg viewBox="0 0 24 24"><path d="M4 8l9-4 7 6-3 9-11 1z"/></svg><span><b>Family land</b><i>Farm outlines, when zoomed in</i></span><em></em></button>'}</div>`;
   box.appendChild(el); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
   const cr=document.createElement('div'); cr.className='mvcr'; cr.hidden=true; box.appendChild(cr);
   const b=el.firstChild, p=el.lastChild, open=o=>{ p.hidden=!o; b.setAttribute('aria-expanded',o); };
   b.onclick=()=>open(p.hidden); M.on('click movestart',()=>open(false));
   /* step aside while a list is open, so its close button stays in reach */
   M.on('popupopen',()=>{ open(false); el.hidden=true; }); M.on('popupclose',()=>{ el.hidden=false; });
-  p.onclick=e=>{ const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
+  const sw=p.querySelector('[data-sw]'), swp=()=>{ if(sw) sw.setAttribute('aria-checked',fLandOn()); }; swp();
+  p.onclick=e=>{ if(e.target.closest('[data-sw]')){ store('wfh-mland',fLandOn()?0:1); swp(); fLand(M); return; } const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
   mViewSet(M); }
 function mLand(M,v){ if(!M._land) return; const off=v==='sat'||(MOLD[v]&&M._loaded&&M.getZoom()>=MOLDZ); if(off){ if(M.hasLayer(M._land)) M.removeLayer(M._land); } else if(!M.hasLayer(M._land)){ M._land.addTo(M); M._land.bringToBack(); } }
 /* then and now: 1930 to the left of the bar, 2020 to the right; the bar slides under a finger, the mouse or the arrow keys */
@@ -4720,12 +4721,23 @@ function mViewSet(M){ const v=mView(), c=M.getContainer(), box=c.closest('.roads
     if(v==='early') T.push(old('HistoricalMaps')); if(v==='y1930') T.push(old('BlackWhite1930')); if(v==='cmp') T.push(old('BlackWhite1930',{pane:'then'}));
     T.forEach(t=>{ t.on('tileload',()=>{ ok++; note(); }); t.on('tileerror',()=>{ bad++; note(); }); }); M._pic=L.layerGroup(T).addTo(M); note(); }
   if(cr) cr.hidden=!MCRED[v];
-  M.setMaxZoom(MVMAX[v]); if(M._baseView) M._baseView(); }
+  M.setMaxZoom(MVMAX[v]); if(M._baseView) M._baseView(); fLand(M); }
 const streamRank=(F,N)=>{ const T={}, L=P=>{ let s=0; for(let i=1;i<P.length;i++) s+=Math.hypot(P[i][0]-P[i-1][0],(P[i][1]-P[i-1][1])*.77); return s; }, K=f=>{ const c=f[3][0]; return N[f[1]]+Math.round(c[0]*4)+'|'+Math.round(c[1]*3); };
   F.forEach(f=>{ if(f[0]==='st'){ const k=K(f); T[k]=(T[k]||0)+L(f[3]); } }); F.forEach(f=>f[4]=f[0]==='st'&&T[K(f)]<.14?'s2':f[0]); };
 /* rivers and streams west and north of Monmouth and Ocean (Census TIGER 2024): fetched only when a map reaches that way */
 let RIV=null, RIVP=null;
 function loadRiv(){ return RIVP||(RIVP=fetch('rivers-nj.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(j=>{ j.f.forEach(f=>f[3]=dec(f[2])); j.w.forEach(w=>w[3]=w[2].map(dec)); streamRank(j.f,j.n); RIV=j; return j; }).catch(()=>{ RIVP=null; return null; })); }
+/* family land: farms whose surveys have been placed on today's ground. Solid = tied to a road or crossroads that is still there; dotted = best fit */
+const FLAND=[{"id":"w118","f":"Williams","n":"Williams homestead at its largest","y":"1788–1843","a":"118 acres by the surveys of 1788, 1799 and 1821","fit":1,"p":[[40.13426,-74.23571],[40.13649,-74.22091],[40.13261,-74.22038],[40.13021,-74.22796],[40.13019,-74.22989],[40.13193,-74.2351]],"t":"The three surveys joined on today’s ground. Drawn this way they cover about 148 acres, more than the surveys say, so the outer edge is a best fit.","go":"land-growth"},{"id":"w1788","f":"Williams","n":"Daniel Williams’s first tract","y":"1788","a":"30 acres","p":[[40.13407,-74.23122],[40.13496,-74.22606],[40.13213,-74.22509],[40.13121,-74.2302]],"t":"Clayton Road and Tioga Drive still run along two of its sides. It measures about 36 acres on today’s ground; old surveys often ran small.","go":"land-williams"},{"id":"benj","f":"Wolcott","n":"Benjamin Wolcott homestead","y":"by 1779–1863","a":"10 acres","p":[[40.2918,-74.06064],[40.29036,-74.05768],[40.28925,-74.05854],[40.29058,-74.06115]],"t":"Measured down Wyckoff Road from the South Street crossroads, by the neighbours’ deeds. Placed within about 130 feet.","go":"land-wolcott"},{"id":"amos","f":"Wolcott","n":"Amos Wolcott’s own lot","y":"sold 1803","a":"4.36 acres, shown with the strip that later joined it to the road","p":[[40.29231,-74.06024],[40.29051,-74.0566],[40.28997,-74.05707],[40.2918,-74.06061]],"t":"It lay along the north side of his father’s homestead. Placed within about 130 feet.","go":"land-wolcott"},{"id":"newman","f":"Newman","n":"Joseph I. Newman farm","y":"divided 1848","a":"about 200 acres","p":[[40.15777,-74.08398],[40.15742,-74.07884],[40.15785,-74.07838],[40.15825,-74.07487],[40.15667,-74.074],[40.1552,-74.07329],[40.15383,-74.07286],[40.15076,-74.07249],[40.15072,-74.07293],[40.14899,-74.07269],[40.149,-74.08433],[40.15129,-74.08225],[40.15343,-74.08032],[40.1534,-74.08207],[40.15474,-74.08267],[40.15621,-74.08327]],"inn":[[[40.15621,-74.08327],[40.15667,-74.074]],[[40.15474,-74.08267],[40.1552,-74.07329]],[[40.15343,-74.08032],[40.15383,-74.07286]]],"t":"The 1848 division survey laid on Allaire Road and the lines that still show in the fields. The lines inside divide the lots of Samuel Morris Jr., Rhoda Allen and Lummus Newman, then the smaller lots.","go":"land-newman"}];
+const fLandOn=()=>store('wfh-mland')!==0&&!mKid();
+function fLand(M){ if(M._fl){ M.removeLayer(M._fl.g); M.off('zoomend',M._fl.z); M._fl=null; } if(!fLandOn()||M.getContainer().closest('.roadstage')) return;
+  if(!M.getPane('fland')) M.createPane('fland').style.zIndex=450; const R=L.svg({pane:'fland',padding:.3}), g=L.layerGroup(), V=mView(), lt=MAIR[V]||(isDark()&&V!=='early');
+  FLAND.forEach(x=>{ const c=MFCOL[x.f]||'#8f8574', o={renderer:R,pane:'fland',lineJoin:'round'};
+    if(lt) L.polygon(x.p,{...o,color:'#fff',weight:x.fit?3.4:5,opacity:.8,fill:false,interactive:false,dashArray:x.fit?'1 7':null,lineCap:'round'}).addTo(g);
+    const m=L.polygon(x.p,{...o,color:c,weight:x.fit?3:3,opacity:1,fillColor:c,fillOpacity:x.fit?.07:.2,dashArray:x.fit?'1 7':null,lineCap:'round',bubblingMouseEvents:false}).addTo(g);
+    (x.inn||[]).forEach(q=>L.polyline(q,{...o,color:c,weight:1.4,opacity:.9,interactive:false}).addTo(g));
+    m.bindPopup(`<b>${esc(x.n)}</b><div class="tiny muted">${esc(x.y)} · ${esc(x.a)}</div><div class="small" style="margin-top:6px">${esc(x.t)}</div><div class="tiny" style="margin-top:6px"><b>${x.fit?'Dotted line: best fit.':'Solid line: tied to a road that is still there.'}</b></div><a class="mdall" href="#${x.go}">How this land was found ›</a>`,{maxWidth:270,autoPanPaddingTopLeft:[56,12],autoPanPaddingBottomRight:[10,10]}); });
+  const z=()=>{ const on=M.getZoom()>=13; if(on&&!M.hasLayer(g)) g.addTo(M); if(!on&&M.hasLayer(g)) M.removeLayer(g); }; M._fl={g,z}; M.on('zoomend',z); if(M._loaded) z(); }
 function drawBase(B){
   const R=L.canvas({padding:.3}), M=MAP;
   const G={}; const grp=k=>G[k]||(G[k]=L.layerGroup());
@@ -6571,7 +6583,10 @@ html body .mv-early.leaflet-container{background:#f3e8cf!important}.mv-early .le
 html body .mv-early .leaflet-tooltip.plabel{color:#2b2118!important;text-shadow:0 0 2px #fff6e0,0 0 3px #fff6e0,0 0 3px #fff6e0,1px 1px 2px #fff6e0,-1px -1px 2px #fff6e0,0 0 7px #fff6e0!important}
 html body .mv-early .bl-st{color:#0f4f86!important;font-weight:600;text-shadow:0 0 2px #fff6e0,0 0 3px #fff6e0,0 0 4px #fff6e0,0 0 6px #fff6e0!important}
 .mvh{padding:8px 10px 3px;margin-top:4px;border-top:1px solid var(--line);font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--clay)}
-.mvp{max-height:min(420px,calc(100vh - 330px));overflow:auto}
+.mvp{max-height:min(500px,calc(100vh - 330px));overflow:auto}
+.mvp [role=switch]{position:relative;padding-right:58px}.mvp [role=switch][aria-checked=true]{background:none;color:var(--nvt)}.mvp [role=switch][aria-checked=true] i{color:var(--muted)}
+.mvp em{position:absolute;right:10px;top:50%;margin-top:-12px;width:42px;height:24px;border-radius:12px;background:#8d877c}.mvp em::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.mvp [aria-checked=true] em{background:#2f7a78}.mvp [aria-checked=true] em::after{left:21px}
 .mvs{position:absolute;inset:0;z-index:640;pointer-events:none}.mvs[hidden]{display:none}
 .mvd{position:absolute;top:0;bottom:0;left:var(--x);width:44px;margin-left:-22px;pointer-events:auto;cursor:ew-resize;touch-action:none}
 .mvd::before{content:"";position:absolute;top:0;bottom:0;left:20px;width:4px;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.6)}

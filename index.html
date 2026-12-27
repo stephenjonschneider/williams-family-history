@@ -1418,13 +1418,19 @@ details.rs summary{cursor:pointer;font-weight:600;color:var(--green)}
 .plabel.major{font-size:14px;font-weight:700;color:#5a4a32}
 .maplegend{display:block;font-size:13px;margin:8px 2px}
 .maplegend .lghead{display:flex;justify-content:space-between;align-items:center;color:var(--muted,#7a7262);font-size:12px;margin:2px 2px 6px}
-.maplegend .lgall{font:inherit;font-size:12px;border:1px solid #9c3b2e;color:#9c3b2e;background:transparent;border-radius:12px;padding:2px 10px;cursor:pointer}
+.maplegend .lgall{font:inherit;font-size:12.5px;letter-spacing:0;text-transform:none;border:0;color:#2a5f86;background:transparent;padding:6px 2px 6px 12px;cursor:pointer}
 .maplegend .lgrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.maplegend .lgt{width:100%;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#7a7262)}
-.maplegend .lg{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;border:1px solid #d6ccb6;background:#fffdf6;border-radius:14px;padding:4px 10px 4px 8px;cursor:pointer;color:inherit}
-.maplegend .lg.off{opacity:.45;background:transparent;text-decoration:line-through}
-.maplegend .lg:disabled{opacity:.35;cursor:default}
-.maplegend .lgnote{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted,#7a7262);margin-left:2px}
+.maplegend .lgt{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#7a7262)}
+.maplegend .lg{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;border:1px solid #d6ccb6;background:#fffdf6;border-radius:12px;padding:8px 12px 8px 9px;cursor:pointer;color:inherit}
+.maplegend .lg input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.6px solid #8b98a3;border-radius:5px;background:#fff;cursor:pointer}.maplegend .lg input:checked{border-color:#24506f;background:#24506f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}.maplegend .lg input:focus-visible{outline:2px solid #2a5f86;outline-offset:2px}
+.maplegend .lg.off{background:transparent}.maplegend .lg.off>span,.maplegend .lg.off>svg{opacity:.6}
+.maplegend .lgapply{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:10px;margin:10px 0 2px;z-index:3}.maplegend .lggo{flex:1;min-height:46px;font-size:16px;margin:0}.maplegend .lggo:disabled{opacity:1;background:#cfd6dc;border-color:#cfd6dc;color:#5d6973;cursor:default}.maplegend .lgundo{font:inherit;font-size:15px;min-height:46px;padding:0 18px;border:1px solid #24506f;border-radius:12px;background:#fffdf6;color:#24506f;cursor:pointer}.maplegend .lggo:not(:disabled){background:#24506f;border-color:#24506f;color:#fff}.maplegend [hidden]{display:none}
+html.dark #mlg .lg input{background:#181610!important;border-color:#7d8891!important}
+html.dark #mlg .lg input:checked{background:#2f6a94 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%!important;border-color:#2f6a94!important}
+html.dark #mlg .lggo:not(:disabled){background:#2f6a94!important;border-color:#2f6a94!important;color:#fff!important}
+html.dark #mlg .lggo:disabled{background:#2b3238!important;border-color:#2b3238!important;color:#97a3ad!important}
+.maplegend .lg.dis{opacity:.4;cursor:default}
+.maplegend .lgnote{width:100%;line-height:1.4;font-size:12px;color:var(--muted,#7a7262);margin-left:2px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
 .leaflet-popup-content{margin:10px 12px;font-size:14px;max-height:260px;overflow:auto}
 .leaflet-popup-content a{display:block;padding:3px 0;text-decoration:none}
@@ -1772,8 +1778,12 @@ html.dark .plabel{color:#d3c8b7!important}
 html.dark .bl-st{color:#7fabd1!important}
 html.dark .bl-rd{color:#bebab2!important}
 html.dark .plabel.major{color:#cabca8!important}
-html.dark .maplegend .lgall{color:#d08a80!important}
+html.dark .maplegend .lgall{color:#82aecf!important}
 html.dark .maplegend .lg{border:1px solid #413c2f!important;background:#181610!important}
+html.dark .maplegend .lg input{border:1.6px solid #41464a!important;background:#131313!important}
+html.dark .maplegend .lg input:checked{background:#24506f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='#131313' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%!important}
+html.dark .maplegend .lggo:disabled{background:#1d2023!important;border-color:#31363b!important;color:#b0b5b8!important}
+html.dark .maplegend .lgundo{background:#181610!important;color:#96bbd5!important}
 html.dark .field input{background:#131313!important}
 html.dark .megen{background:#181510!important}
 html.dark .mesel{background:#131313!important;color:#d8d6d3!important}
@@ -4356,6 +4366,9 @@ function vRecord(id){
 let MAP=null, mState={f:'',ids:null,label:''}, MCARRY=null;
 /* map legend toggles: kept while on the map page (family changes, back from a pin), reset on a fresh visit */
 const MHIDE=new Set();
+/* ticks changed in the key but not yet applied: the map redraws once, on Apply */
+let MDRAFT=null;
+const mHidden=()=>{ const s=new Set(MHIDE); if(!fLandOn()) s.add('land'); return s; };
 /* who a document must name to show on the main map: anyone (all), a relative by blood or marriage (rel), or a direct-line ancestor (anc) */
 let MREL=store('wfh-mrel2')||'rel'; const RELC={};
 function isRel(id){ if(id in RELC) return RELC[id]; const p=P[id]; return RELC[id]=!!(p&&!p.virt&&(p.G||relation(id))); }
@@ -4365,12 +4378,25 @@ function setMRel(k){ MREL=k; store('wfh-mrel2',k); if(MAP) MCARRY={c:MAP.getCent
 const MLR='<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#6d8ea6" stroke-width="3"/></svg>', MLX='<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#6d8ea6" stroke-width="3"/><circle cx="8" cy="8" r="2.3" class="mcldot"/></svg>';
 const MLEG=[['Records',[['lived','','Lived or held land'],['named','','Named or visiting only']]],
  ['How exact',[['exact',MLX,'Exact location'],['site',MLX,'Identified site'],['place',MLR,'Named place (approx.)'],['township','<span class="dot" style="background:transparent;border:2.5px dotted #7f9db3;box-sizing:border-box"></span>','Township only'],['court',MLR,'Court house']]],
- ['Also on the map',[['homes','<span class="dot" style="background:#7a5a32"></span>','🏠 Family homes'],['gather','<span class="dot" style="background:#6b3a7a"></span>','⛪ Where they gathered'],['photos','<span class="dot" style="background:#b5642c"></span>','📷 Photos of places']]]];
+ ['Also on the map',[['homes','<span class="dot" style="background:#7a5a32"></span>','🏠 Family homes'],['gather','<span class="dot" style="background:#6b3a7a"></span>','⛪ Where they gathered'],['photos','<span class="dot" style="background:#b5642c"></span>','📷 Photos of places'],['land','<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 5l6-2.5 5 4-2 6-7.5 1z" fill="#6d8ea6" fill-opacity=".25" stroke="#6d8ea6" stroke-width="1.8" stroke-linejoin="round"/></svg>','Land boundaries']]]];
 function mLegend(){ const extra=!mState.ids&&!mState.f;
   return `<div class="mrelbar"><span>Documents that name</span><div class="mseg mrelseg">${[['rel','Relatives'],['anc','Direct'],['all','All']].map(([k,l])=>`<button class="${MREL===k?'on':''}" onclick="setMRel('${k}')">${l}</button>`).join('')}</div><span class="tiny muted">${MREL==='all'?'anyone in the research':MREL==='rel'?'a relative by blood or marriage':'a direct-line ancestor'}</span></div>
-  <div class="maplegend" id="mlg"><div class="lghead"><span>Tap a key to show or hide it</span>${MHIDE.size?'<button class="lgall" data-g="*">Show all</button>':''}</div>`+MLEG.map(([h,items])=>{
-    const dis=h==='Also on the map'&&!extra;
-    return `<div class="lgrow"><div class="lgt">${h}</div>${items.map(([k,dot,l])=>`<button class="lg${MHIDE.has(k)?' off':''}" data-g="${k}"${dis?' disabled':''} aria-pressed="${!MHIDE.has(k)}">${dot}${l}</button>`).join('')}${dis?'<div class="lgnote" style="width:100%">Shown when All families is selected.</div>':''}</div>`;}).join('')+'</div>'; }
+  <div class="maplegend" id="mlg">${mKeyHtml()}</div>`; }
+function mKeyHtml(){ const extra=!mState.ids&&!mState.f, cur=mHidden(), off=MDRAFT||cur, ks=MLEG.flatMap(g=>g[1].map(x=>x[0])), n=ks.filter(k=>off.has(k)!==cur.has(k)).length;
+  return `<div class="lghead">Check what you want on the map, then tap Apply.</div>`+MLEG.map(([h,items],gi)=>{
+    const dis=k=>h==='Also on the map'&&k!=='land'&&!extra, live=items.filter(x=>!dis(x[0])), all=live.every(x=>!off.has(x[0]));
+    return `<div class="lgrow" role="group" aria-label="${h}"><div class="lgt"><span>${h}</span>${live.length>1?`<button class="lgall" data-all="${gi}">${all?'Clear all':'Check all'}</button>`:''}</div>${items.map(([k,dot,l])=>`<label class="lg${off.has(k)?' off':''}${dis(k)?' dis':''}"><input type="checkbox" data-g="${k}"${off.has(k)?'':' checked'}${dis(k)?' disabled':''}>${dot}<span>${l}</span></label>`).join('')}${h==='Also on the map'?`<div class="lgnote">${extra?'':'The first three show when All families is selected. '}Land boundaries are the farm outlines worked out from the deeds. They appear once you zoom in close.</div>`:''}</div>`;}).join('')
+   +`<div class="lgapply"><button class="lgundo" data-undo${n?'':' hidden'}>Undo</button><button class="btn lggo" data-apply${n?'':' disabled'}>${n?`Apply ${n} change${n>1?'s':''}`:'Apply'}</button></div>`; }
+function mKeyWire(focus){ const el=document.getElementById('mlg'); if(!el) return;
+  const draw=()=>{ el.innerHTML=mKeyHtml(); };
+  el.onchange=e=>{ const k=e.target.dataset.g; if(!k) return; MDRAFT=MDRAFT||mHidden(); if(e.target.checked) MDRAFT.delete(k); else MDRAFT.add(k); draw(); const b=el.querySelector(`[data-g="${k}"]`); if(b) b.focus({preventScroll:true}); };
+  el.onclick=e=>{ const a=e.target.closest('[data-all]');
+    if(a){ MDRAFT=MDRAFT||mHidden(); const L=[...a.closest('.lgrow').querySelectorAll('input:not(:disabled)')], on=L.some(x=>!x.checked); L.forEach(x=>on?MDRAFT.delete(x.dataset.g):MDRAFT.add(x.dataset.g)); draw(); return; }
+    if(e.target.closest('[data-undo]')){ MDRAFT=null; draw(); return; }
+    if(!e.target.closest('[data-apply]')||!MDRAFT) return;
+    store('wfh-mland',MDRAFT.has('land')?0:1); MHIDE.clear(); MDRAFT.forEach(k=>{ if(k!=='land') MHIDE.add(k); }); MDRAFT=null;
+    if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; vMap(focus);
+    const m=document.getElementById('map'); if(m) window.scrollTo(0,Math.max(0,m.getBoundingClientRect().top+scrollY-innerHeight*.18)); }; }
 /* remember where the map was (view, open bubble, scroll in its list) so Back returns to the same spot */
 const MVIEW={};
 function mapMemory(key,markers){ const v=MVIEW[key]; let restored=false;
@@ -4624,8 +4650,7 @@ function vMap(focus){
   ${mLegend()}
   <div class="card tiny muted">Pins are placed from the Locality column of each abstract. Most are approximate: a named brook, village or township, not a surveyed parcel. Exact parcels can be added as they are plotted. Base map: modern roads, streams and water from U.S. Census TIGER/Line 2024. Zoom in for local roads and stream names.</div></div>`;
   const mc=document.getElementById('mclr'); if(mc) mc.onclick=()=>{mState.ids=null;vMap(focus)};
-  document.getElementById('mlg').onclick=e=>{const b=e.target.closest('[data-g]'); if(!b||b.disabled) return; const k=b.dataset.g; if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()};
-    if(k==='*') MHIDE.clear(); else if(MHIDE.has(k)) MHIDE.delete(k); else MHIDE.add(k); vMap(focus); };
+  mKeyWire(focus);
   { const on=document.querySelector('#mf .chip.on'); if(on) on.scrollIntoView({block:'nearest',inline:'center'}); }
   document.getElementById('mf').onclick=e=>{ if(e.target.closest('#mmore')){ if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; MMORE=!MMORE; vMap(focus); return; } const b=e.target.closest('[data-f]');if(b){ if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; mState.f=b.dataset.f===mState.f&&b.classList.contains('msur')?'':b.dataset.f; MMORE=false; vMap(focus)}};
   { const mp=document.getElementById('mmp'); if(mp){ mp.onclick=e=>{ const b=e.target.closest('[data-f]'); if(!b) return; if(MAP) MCARRY={c:MAP.getCenter(),z:MAP.getZoom()}; mState.f=b.dataset.f; MMORE=false; vMap(focus); };
@@ -4689,7 +4714,7 @@ const MVMAX={simple:16,streets:17,rivers:16,sat:18,early:17,y1930:17,cmp:17};
 function mView(){ const v=store('wfh-mview'); return !MVMAX[v]||mKid()?'simple':v==='cmp'&&document.querySelector('.roadstage')?'sat':v; }
 const mKid=()=>/^kid/.test(document.body.dataset.v||'');
 function mViewCtl(M){ if(mKid()) return; const box=M.getContainer().closest('.roadstage')||M.getContainer(); const el=document.createElement('div'); el.className='mvc'; const ico=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-  el.innerHTML=`<button class="mvb" aria-expanded="false" aria-label="Map layers">${ico('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')}<span>Layers</span></button><div class="mvp" hidden role="radiogroup" aria-label="Map view">${MVIEWS.filter(v=>v[0]!=='cmp'||!box.classList.contains('roadstage')).map(([k,l,d,p,h])=>`${h?`<div class="mvh">${h}</div>`:''}<button role="radio" data-v="${k}">${ico(p)}<span><b>${l}</b><i>${d}</i></span></button>`).join('')}${box.classList.contains('roadstage')?'':'<div class="mvh">On top</div><button role="switch" data-sw="land"><svg viewBox="0 0 24 24"><path d="M4 8l9-4 7 6-3 9-11 1z"/></svg><span><b>Family land</b><i>Farm outlines, when zoomed in</i></span><em></em></button>'}</div>`;
+  el.innerHTML=`<button class="mvb" aria-expanded="false" aria-label="Map layers">${ico('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')}<span>Layers</span></button><div class="mvp" hidden role="radiogroup" aria-label="Map view">${MVIEWS.filter(v=>v[0]!=='cmp'||!box.classList.contains('roadstage')).map(([k,l,d,p,h])=>`${h?`<div class="mvh">${h}</div>`:''}<button role="radio" data-v="${k}">${ico(p)}<span><b>${l}</b><i>${d}</i></span></button>`).join('')}${box.classList.contains('roadstage')?'':'<div class="mvh">On top</div><button role="switch" data-sw="land"><svg viewBox="0 0 24 24"><path d="M4 8l9-4 7 6-3 9-11 1z"/></svg><span><b>Land boundaries</b><i>Farm outlines, when zoomed in</i></span><em></em></button>'}</div>`;
   box.appendChild(el); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
   const cr=document.createElement('div'); cr.className='mvcr'; cr.hidden=true; box.appendChild(cr);
   const b=el.firstChild, p=el.lastChild, open=o=>{ p.hidden=!o; b.setAttribute('aria-expanded',o); };
@@ -4697,7 +4722,7 @@ function mViewCtl(M){ if(mKid()) return; const box=M.getContainer().closest('.ro
   /* step aside while a list is open, so its close button stays in reach */
   M.on('popupopen',()=>{ open(false); el.hidden=true; }); M.on('popupclose',()=>{ el.hidden=false; });
   const sw=p.querySelector('[data-sw]'), swp=()=>{ if(sw) sw.setAttribute('aria-checked',fLandOn()); }; swp();
-  p.onclick=e=>{ if(e.target.closest('[data-sw]')){ store('wfh-mland',fLandOn()?0:1); swp(); fLand(M); return; } const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
+  p.onclick=e=>{ if(e.target.closest('[data-sw]')){ store('wfh-mland',fLandOn()?0:1); swp(); fLand(M); if(MDRAFT) MDRAFT[fLandOn()?'delete':'add']('land'); const lk=document.getElementById('mlg'); if(lk) lk.innerHTML=mKeyHtml(); return; } const t=e.target.closest('[data-v]'); if(!t) return; store('wfh-mview',t.dataset.v); open(false); mViewSet(M); };
   mViewSet(M); }
 function mLand(M,v){ if(!M._land) return; mUnder(M,v==='early'&&M._loaded&&M.getZoom()>=MOLDZ); const off=v==='sat'||(MOLD[v]&&M._loaded&&M.getZoom()>=MOLDZ); if(off){ if(M.hasLayer(M._land)) M.removeLayer(M._land); } else if(!M.hasLayer(M._land)){ M._land.addTo(M); M._land.bringToBack(); } }
 /* then and now: 1930 to the left of the bar, 2020 to the right; the bar slides under a finger, the mouse or the arrow keys */
@@ -6227,7 +6252,7 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1)||'home');
   document.body.dataset.v=h.replace(/-.*$/,'');
   const back=RETURNING; RETURNING=false; CURKEY='';
-  if((h==='map'||h.startsWith('map-'))&&!back) MHIDE.clear();
+  if((h==='map'||h.startsWith('map-'))&&!back){ MHIDE.clear(); MDRAFT=null; }
   if(h==='home') vHome(); else if(h==='archives') vArchives(); else if(h==='ask') vAsk(); else if(h==='ask-log') vAskLog(); else if(h.startsWith('ask-')) vAsk(h.slice(4)); else if(h==='people') vPeople(); else if(h==='records') vRecords(); else if(h==='map') vMap();
   else if(h==='me') vMe(); else if(h==='kids') vKids(); else if(h==='kidstory') vKStory(); else if(h==='story') vStory(); else if(h==='rivers'||h==='family') vRivers(); else if(h==='names') vNames(); else if(h==='lives') vLives(); else if(h.startsWith('life-')) vLife(h.slice(5)); else if(h==='marks') vMarks(); else if(h==='road') vRoad(); else if(h==='maptour') vRoad(true,true); else if(h==='mapmove') vRoad(true); else if(h==='maphome') vHomes(); else if(h==='fan') vFan(); else if(h.startsWith('fan-')) vFan(h.slice(4)); else if(h==='help') vHelp(); else if(h==='gather') vGather(); else if(h.startsWith('gather-')) vGatherStory(h.slice(7)); else if(h==='land') vLand(); else if(h.startsWith('land-')) vLandStory(h.slice(5)); else if(h.startsWith('kid-')) vKidGame(h.slice(4));
   else if(h.startsWith('p-')) vPerson(h.slice(2)); else if(h.startsWith('anc-')) vAnc(h.slice(4)); else if(h.startsWith('str-')) vStr(h.slice(4)); else if(h.startsWith('chart-')) vChart(h.slice(6)); else if(h.startsWith('desc-')) vDesc(h.slice(5));

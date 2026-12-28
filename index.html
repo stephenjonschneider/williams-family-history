@@ -1429,6 +1429,8 @@ html.dark #mlg .lg input{background:#181610!important;border-color:#7d8891!impor
 html.dark #mlg .lg input:checked{background:#2f6a94 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%!important;border-color:#2f6a94!important}
 html.dark #mlg .lggo:not(:disabled){background:#2f6a94!important;border-color:#2f6a94!important;color:#fff!important}
 html.dark #mlg .lggo:disabled{background:#2b3238!important;border-color:#2b3238!important;color:#97a3ad!important}
+.mapsrc{margin:18px 0 6px;background:rgba(250,246,238,.94);padding:12px 12px 4px;border-radius:12px}.mapsrc h3{margin:0 0 2px;font-size:18px}.mapsrc p{margin:0 0 6px;font-size:14px;line-height:1.4;color:var(--muted,#7a7262)}.mapsrc a{display:flex;gap:12px;align-items:center;padding:10px 0;min-height:44px;border-top:1px solid rgba(120,105,75,.25);text-decoration:none;color:inherit}.mapsrc a>b{flex:none;width:44px;font-size:17px;color:#24506f}.mapsrc a>span{flex:1;min-width:0;font-size:15px;line-height:1.35}.mapsrc a small{display:block;font-size:13px;color:var(--muted,#7a7262)}.mapsrc a>svg{flex:none;color:#24506f}
+html.dark .mapsrc{background:rgba(26,23,17,.94)!important}html.dark .mapsrc a>b,html.dark .mapsrc a>svg{color:#8fbce0!important}
 .maplegend .lg.dis{opacity:.4;cursor:default}
 .maplegend .lgnote{width:100%;line-height:1.4;font-size:12px;color:var(--muted,#7a7262);margin-left:2px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
@@ -1785,6 +1787,9 @@ html.dark .maplegend .lg input{border:1.6px solid #41464a!important;background:#
 html.dark .maplegend .lg input:checked{background:#24506f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='#131313' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%!important}
 html.dark .maplegend .lggo:disabled{background:#1d2023!important;border-color:#31363b!important;color:#b0b5b8!important}
 html.dark .maplegend .lgundo{background:#181610!important;color:#96bbd5!important}
+html.dark .mapsrc{background:rgba(26,23,17,0.94)!important}
+html.dark .mapsrc a>b{color:#96bbd5!important}
+html.dark .mapsrc a>svg{color:#96bbd5!important}
 html.dark .field input{background:#131313!important}
 html.dark .megen{background:#181510!important}
 html.dark .mesel{background:#131313!important;color:#d8d6d3!important}
@@ -4461,9 +4466,16 @@ const MLR='<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8"
 const MLEG=[['Records',[['lived','','Lived or held land'],['named','','Named or visiting only']]],
  ['How exact',[['exact',MLX,'Exact location'],['site',MLX,'Identified site'],['place',MLR,'Named place (approx.)'],['township','<span class="dot" style="background:transparent;border:2.5px dotted #7f9db3;box-sizing:border-box"></span>','Township only'],['court',MLR,'Court house']]],
  ['Also on the map',[['homes','<span class="dot" style="background:#7a5a32"></span>','🏠 Family homes'],['gather','<span class="dot" style="background:#6b3a7a"></span>','⛪ Where they gathered'],['photos','<span class="dot" style="background:#b5642c"></span>','📷 Photos of places'],['land','<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 5l6-2.5 5 4-2 6-7.5 1z" fill="#6d8ea6" fill-opacity=".25" stroke="#6d8ea6" stroke-width="1.8" stroke-linejoin="round"/></svg>','Land boundaries']]]];
+/* the old county maps the names and mills were read from: credit, and a way to open each one at its library */
+const OSRC=[[1781,'A Map of Monmouth County, John Hills','Library of Congress','https://www.loc.gov/item/gm72003604/'],
+ [1851,'Map of Monmouth County, Jesse Lightfoot','Library of Congress','https://www.loc.gov/item/2012590163/'],
+ [1861,'Map of Monmouth County, S. N. Beers','Leventhal Map Center, Boston Public Library','https://ark.digitalcommonwealth.org/ark:/50959/4m90f463n'],
+ [1873,'Atlas of Monmouth County, F. W. Beers','New York Public Library. It may ask you to confirm you are human.','https://digitalcollections.nypl.org/items/e005c4b0-c5ec-012f-dcfa-58d385a7bc34'],
+ [1889,'Atlas of Monmouth County, C. Wolverton','Rutgers Geography. County and town pages; look for 1889 in the list.','https://geography.rutgers.edu/historical-maps-of-nj-articles/1108-the-changing-landscape-of-monmouth-county-new-jersey']];
+const mapSrc=()=>`<section class="mapsrc" aria-label="The original maps"><h3>See the original maps</h3><p>The old-map names and mills were read from these five. Thanks to the libraries that keep them online.</p>${OSRC.map(([y,t,w,u])=>`<a href="${u}" target="_blank" rel="noopener"><b>${y}</b><span>${t}<small>${w}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="opens in a new tab"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>`).join('')}</section>`;
 function mLegend(){ const extra=!mState.ids&&!mState.f;
   return `<div class="mrelbar"><span>Documents that name</span><div class="mseg mrelseg">${[['rel','Relatives'],['anc','Direct'],['all','All']].map(([k,l])=>`<button class="${MREL===k?'on':''}" onclick="setMRel('${k}')">${l}</button>`).join('')}</div><span class="tiny muted">${MREL==='all'?'anyone in the research':MREL==='rel'?'a relative by blood or marriage':'a direct-line ancestor'}</span></div>
-  <div class="maplegend" id="mlg">${mKeyHtml()}</div>`; }
+  <div class="maplegend" id="mlg">${mKeyHtml()}</div>${mapSrc()}`; }
 function mKeyHtml(){ const extra=!mState.ids&&!mState.f, cur=mHidden(), off=MDRAFT||cur, ks=MLEG.flatMap(g=>g[1].map(x=>x[0])), n=ks.filter(k=>off.has(k)!==cur.has(k)).length;
   return `<div class="lghead">Check what you want on the map, then tap Apply.</div>`+MLEG.map(([h,items],gi)=>{
     const dis=k=>h==='Also on the map'&&k!=='land'&&!extra, live=items.filter(x=>!dis(x[0])), all=live.every(x=>!off.has(x[0]));

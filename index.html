@@ -4792,7 +4792,7 @@ function oNames(M){ const y=oYr(), c=M.getContainer(), bar=c.querySelector('.omb
   loadOn().then(J=>{ if(oYr()!==y||M._onm||!c.isConnected) return; if(!J){ if(tt) tt.textContent='The names need an internet connection.'; return; }
     if(!M.getPane('onm')) M.createPane('onm').style.zIndex=655; const R=L.svg({pane:'onm',padding:.2}), g=L.layerGroup().addTo(M), N=J.y[y]||[], K={};
     const f=()=>{ if(!M._loaded) return; const z=M.getZoom(), B=M.getBounds().pad(.08);
-      N.forEach((q,i)=>{ const [n,la,lo,fam,st,who,pid,ft]=q, on=(fam||z>=12)&&B.contains([la,lo]), lb=fam?z>=12:z>=14.5, k=K[i];
+      N.forEach((q,i)=>{ const [n,la,lo,fam,st,who,pid,ft]=q, on=(fam||z>=12)&&B.contains([la,lo]), lb=fam?z>=12:z>=13.5, k=K[i];
         if(!on){ if(k){ g.removeLayer(k.m); delete K[i]; } return; } let m=k&&k.m;
         if(!m){ const col=MFCOL[({Grover:'Bowne',Stout:'Bowne',Borden:'Wolcott',Worthley:'Wolcott',Hance:'Wolcott',Britton:'Wolcott',Morse:'Wolcott'})[fam]||fam]||(fam?'#8f8574':'#8d877c');
           m=L.circleMarker([la,lo],{pane:'onm',renderer:R,radius:fam?6:3,color:fam?(st?'#fff':col):'#fffdf6',weight:fam?(st?1.8:2.4):1,fillColor:fam&&!st?'#fffdf6':col,fillOpacity:1,bubblingMouseEvents:false}).addTo(g);

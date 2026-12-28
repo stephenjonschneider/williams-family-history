@@ -2394,7 +2394,7 @@ function archNext(){ const el=document.getElementById('arch'); if(!el) return; c
 /* ---------- views ---------- */
 function vHome(){
   setTab('home');
-  const nPeople=D.people.filter(p=>!p.living).length, nRec=D.records.length, nMapped=D.records.filter(r=>r.pl).length, nRecNew=D.records.filter(isNew).length, nPicNew=(D.pics||[]).filter(q=>q.ph&&isNew(q)).length;
+  const nPeople=nJoined(), nRec=D.records.length, nMapped=D.records.filter(r=>r.pl).length, nRecNew=D.records.filter(isNew).length, nPicNew=(D.pics||[]).filter(q=>q.ph&&isNew(q)).length;
   const te=P[D.anchor], ma=te.sp.map(s=>s[0]).find(x=>P[x]&&/Wolcott/.test(P[x].n));
   const lineStart={Williams:D.anchor,Layton:findP('Elizabeth Layton',1805),Newman:findP('Catherine Louisa Newman',1840),Wolcott:ma,Bowne:findP('Catherine Bowne',1718),Safety:findP('Safety Layton',1737),Cooper:findP('Neeltje Cooper',1726),Brewer:findP('Mary Brewer',1764),Clevenger:findP('Elizabeth Ann Clevenger',1845)};
   const blurbs={Williams:'Metedeconk homestead · Southard (Bethel), Howell',Layton:'From founder William Layton (d.1708), Middletown',Newman:'Shark River, Wreck Pond & Harmony',Wolcott:'Shrewsbury, Eatontown & Burnt Tavern',Bowne:'Middletown patentees · through Catherine (Bowne) Layton',Safety:'Every man named Safety · Grover, Bowne & Layton',Cooper:'Southampton, Staten Island & Middletown · through Ellenor Neeltje (Cooper) Brewer',Brewer:'Flatlands to Blue Ball (Adelphia) · through Mary (Brewer) Williams'};
@@ -2421,7 +2421,7 @@ function vHome(){
       <button onclick="go('names')"><b>${ancNames().length}</b><span>family names</span></button>
       <button onclick="go('pics')"><b>${NPHOTO}</b><span>photos</span>${nPicNew?`<i>+${nPicNew}</i>`:''}</button>
       <button onclick="rState={q:'',f:'',t:'',fs:[],ts:[],yr:'',sort:rState.sort||'old',map:false,dl:true,img:false,lim:60,pp:'',nw:false};go('records')"><b>${nRec.toLocaleString()}</b><span>records</span>${nRecNew?`<i>+${nRecNew}</i>`:''}</button>
-      <button onclick="pState={q:'',f:'all',lim:80};go('people')"><b>${nPeople.toLocaleString()}</b><span>people</span></button>
+      <button onclick="pState={q:'',f:'joined',lim:80};go('people')"><b>${nPeople.toLocaleString()}</b><span>relatives</span></button>
     </div>
     ${homeRiv()}
     ${homeMapNames()}
@@ -2439,7 +2439,7 @@ function vHome(){
     </div>
     
     <button class="storybtn helpbtn" onclick="go('help')"><span class="sbk">HELP WANTED</span><b>Can you help?</b><span class="sbs">The links still waiting for proof, most important first. A letter, a Bible page or a photo in a drawer could settle one. Share it with family.</span><span class="sbgo">See list ›</span></button>
-    <div class="foot">Compiled by Stephen J. Schneider, Point Pleasant Beach<br><a href="people/index.html">Browse the family as simple pages</a> · <a href="stories/index.html">stories</a> · <a href="places/index.html">places</a><br>Data: ${['Williams','Layton','Newman','Wolcott','Bowne','Safety','Cooper','Brewer'].filter(f=>D.meta[f]).map(f=>`${fname(f)} v${esc((D.meta[f]||{}).FileVersion||'')}`).join(' · ')} workbooks</div>
+    <div class="foot">Compiled by Stephen J. Schneider, Point Pleasant Beach<br><a href="people/index.html">Browse the family as simple pages</a> · <a href="stories/index.html">stories</a> · <a href="places/index.html">places</a><br>Data: ${FAMS.filter(f=>D.meta[f]).map(f=>`${fname(f)} v${esc(String((D.meta[f]||{}).FileVersion||'').replace(/_.*/,''))}`).join(' · ')} workbooks</div>
   </div>`;
   ['xland','xgath','xlife'].forEach(xWire);
  heroFit(); setTimeout(heroFit,60); }
@@ -2457,6 +2457,7 @@ const LISTQ={safety:{q:'Safeties – All of Them',re:/^(Capt\.? )?Saf(e)?ty\b/i}
 function listOf(q){ const n=String(q||'').toLowerCase().replace(/[^a-z]+/g,' ').trim(); return /^safet(y|ies) all of them( list)?$/.test(n)?LISTQ.safety:null; }
 function listGo(k){ pState={q:LISTQ[k].q,f:'list',lim:200}; go('people'); }
 function pFilterLabel(f){ if(f.startsWith('band:')){const b=BANDS.find(x=>x[0]===+f.slice(5)); return b?'Support: '+b[1]:''}
+  if(f==='joined') return 'Everyone joined in one family tree';
   if(f==='flagdl') return 'Needs proof to child (compiler’s flag) — direct line';
   if(f.startsWith('lv:')){const v=f.slice(3); return 'Parent link: '+LVL[v]+' — each person listed is the child of that link'} return ''; }
 /* the marks key: one source for the home page section and the People-page pop-up */
@@ -3801,6 +3802,14 @@ function tourPause(){ if(!TS) return; TS.paused=!TS.paused; if(TS.paused) wakeOf
 function tourEnd(stay){ TS=null; wakeOff(); if(RFAMT){ RFAM=RFAMT; RFAMT=null; } if(!stay) go('mapmove'); }
 function goStoryMap(){ go('story'); const f=()=>{ const m=document.getElementById('storymap'); if(m) m.scrollIntoView({block:'start'}); }; setTimeout(f,80); setTimeout(f,400); }
 function goMarks(){ go('marks'); }
+/* everyone joined to the main tree by a parent, child or marriage; living people and the small unhooked groups are left out */
+let JOINED=null;
+function joinedSet(){ if(JOINED) return JOINED; const A={}, add=(a,b)=>{ (A[a]=A[a]||[]).push(b); (A[b]=A[b]||[]).push(a); };
+  D.people.forEach(p=>{ (p.par||[]).forEach(q=>add(p.id,q)); (p.sp||[]).forEach(x=>{ const q=Array.isArray(x)?x[0]:x; if(q) add(p.id,q); }); });
+  const ids=new Set(D.people.map(p=>p.id)), S=new Set([D.root]), st=[D.root];
+  while(st.length){ for(const y of (A[st.pop()]||[])) if(ids.has(y)&&!S.has(y)){ S.add(y); st.push(y); } }
+  return JOINED=S; }
+function nJoined(){ const S=joinedSet(); return D.people.filter(p=>!p.living&&S.has(p.id)).length; }
 function vPeople(){
   setTab('people');
   app.innerHTML=topBar('People',false,`<span style="display:flex;gap:8px;margin-left:auto"><button class="tbtn" onclick="go('lives')">Bios ›</button><button class="tbtn" onclick="picState='people';picQ='';go('pics')">Photos ›</button></span>`)+`<div class="wrap"><div class="srow"><input class="search" id="pq" type="search" placeholder="Search names, places, years…" value="${esc(pState.q)}" autocomplete="off"><button class="keybtn" onclick="keyOpen()" aria-label="How to read the marks" title="How to read the marks"><i class="kb1"></i><i class="kb2"></i><span>Key</span></button></div><div class="chips" id="pf">${[['dl','Direct line'],['strong','Strongest'],['weak','Weakest'],['all','Everyone'],['flag','Needs proof to child']].map(([k,l])=>`<button class="chip ${pState.f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div><div id="pl"></div></div>`;
@@ -3808,7 +3817,7 @@ function vPeople(){
     const SL=listOf(pState.q); if(SL) pState.f='list';
     const q=SL?'':pState.q.trim().toLowerCase(); let L=Object.values(P).filter(p=>!p.virt);
     if(SL) L=L.filter(p=>SL.re.test(p.n));
-    if(pState.f==='dl'||pState.f==='weak'||pState.f==='strong') L=L.filter(p=>p.G&&!p.living); if(pState.f==='flag') L=L.filter(p=>p.flag);
+    if(pState.f==='dl'||pState.f==='weak'||pState.f==='strong') L=L.filter(p=>p.G&&!p.living); if(pState.f==='flag') L=L.filter(p=>p.flag); if(pState.f==='joined'&&!q){ const S=joinedSet(); L=L.filter(p=>!p.living&&S.has(p.id)); }
     if(pState.f==='flagdl') L=L.filter(p=>p.flag&&p.G&&!p.living);
     /* a surname with all its spellings, optionally narrowed to one spelling */
     let SV=null; if(pState.sn){ const S=pState.sn; L=L.filter(p=>surnC(surn(p))===S); SV={}; L.forEach(p=>{ const r=surn(p); SV[r]=(SV[r]||0)+1; }); if(pState.sv&&SV[pState.sv]) L=L.filter(p=>surn(p)===pState.sv); }
@@ -6840,11 +6849,11 @@ html body .herophotos .photo .cap{bottom:0!important;font-size:clamp(10.5px,2.8v
 </style><style>/* title block: the nine family colours flow down and join in one line under the title (Dec 2026) */
 @font-face{font-family:'TWP Caslon';src:url(data:font/woff2;base64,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) format('woff2');font-display:block}
 html body .hero.hero1{--u:calc(min(100vw,440px)/412);padding:0 0 14px!important;text-align:left!important}
-html body .hero1 .htb{position:relative;height:calc(170*var(--u));overflow:hidden}
-html body .hero1 .hrv{position:absolute;right:0;top:calc(-26*var(--u));width:calc(412*var(--u));height:calc(196*var(--u));display:block}
-html body .hero1 .hrt{position:absolute;left:0;right:calc(180*var(--u));top:calc(122.4*var(--u));height:calc(3.2*var(--u));background:linear-gradient(90deg,#c8543f 12%,#3fa08c)}
+html body .hero1 .htb{position:relative;height:calc(157*var(--u));overflow:hidden}
+html body .hero1 .hrv{position:absolute;right:0;top:calc(-39*var(--u));width:calc(412*var(--u));height:calc(196*var(--u));display:block}
+html body .hero1 .hrt{position:absolute;left:0;right:calc(180*var(--u));top:calc(109.4*var(--u));height:calc(3.2*var(--u));background:linear-gradient(90deg,#c8543f 12%,#3fa08c)}
 html body .hero1 h1{position:absolute!important;left:calc(18*var(--u));top:calc(6*var(--u));margin:0!important;padding:0!important;font:400 calc(42*var(--u))/1.08 'TWP Caslon',Georgia,serif!important;letter-spacing:-.01em!important;color:#fff!important;text-shadow:none!important;background:none!important;text-align:left!important}
-html body .hero1 p{position:absolute!important;left:calc(18*var(--u));top:calc(136*var(--u));margin:0!important;padding:0!important;font:400 calc(16*var(--u))/1.3 'Source Sans 3',system-ui,sans-serif!important;color:#e4ecf1!important;background:none!important;box-shadow:none!important;border:0;text-align:left!important;letter-spacing:0!important}
+html body .hero1 p{position:absolute!important;left:calc(18*var(--u));top:calc(123*var(--u));margin:0!important;padding:0!important;font:400 calc(16*var(--u))/1.3 'Source Sans 3',system-ui,sans-serif!important;color:#e4ecf1!important;background:none!important;box-shadow:none!important;border:0;text-align:left!important;letter-spacing:0!important}
 html body .hero1 .doors{margin:calc(2*var(--u)) 12px 0!important}
 </style>
 <script>

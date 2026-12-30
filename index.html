@@ -4800,7 +4800,7 @@ function vMap(focus){
   });
   const zc=()=>{const z=MAP.getZoom(),c=MAP.getContainer().classList;c.toggle('zlow',z<12);c.toggle('zmid',z<13)}; MAP.on('zoomend',zc); zc();
   mapDeclutter(MAP); mapCluster(MAP,MK,MKR,by);
-  const MWT={}; Object.keys(by).forEach(k=>{ if(PL[k]) MWT[k]=by[k].length; }); edgeArrows(MAP,MWT);
+  const MWT={}; Object.keys(by).forEach(k=>{ if(PL[k]) MWT[k]=by[k].length; });   /* no edge arrows here: they belong to a person's own map only (30 Dec 2026) */
   const mkey='map|'+(focus||'')+'|'+mState.f+'|'+(mState.ids?mState.label+mState.ids.size:'');
   if(MCARRY){ MVIEW[mkey]={c:MCARRY.c,z:MCARRY.z}; MCARRY=null; }
   if(PFOCUS){ const ll=PFOCUS; PFOCUS=null; MAP.setView(ll,17); setTimeout(()=>MAP.invalidateSize(),60); return; }

@@ -1890,6 +1890,8 @@ const FNAME={Bowne:'Bowne · Grover · Stout',Safety:'Safety'};
 const inF=(r,f)=>r.f===f||(r.fams||[]).includes(f);   /* a record belongs to its own workbook and to any family it is shared with */ const fname=f=>FNAME[f]||f;
 /* the map shows the Bowne-Grover-Stout workbook as three families, split by who each record names */
 const MFAMS=['Williams','Layton','Newman','Wolcott','Bowne','Grover','Stout','Cooper','Brewer','Clevenger','Safety'];
+/* the buttons shown across the top of the map: Safety is a first name, so it sits under "more"; Borden has a button of its own */
+const MBAR=[...MFAMS.filter(f=>f!=='Safety'),'Borden'];
 /* Map buttons beyond the workbook families: any other surname of a direct-line ancestor named in 5 or more mapped
    records gets its own button (Borden, Hance, DiCorcia …); those under 5 share "Other", kept at the far right */
 /* Map families beyond the workbook buttons: every surname that comes into a direct line through a link graded
@@ -1914,16 +1916,16 @@ let MORD=null; function mOrder(){ if(MORD) return MORD; const R=D.records.filter
   L.forEach(f=>n[f]=R.filter(r=>inMF(r,f)).length); return MORD=L.sort((a,b)=>n[b]-n[a]||a.localeCompare(b)).map(f=>(MORDN[f]=n[f],f)); }
 const MORDN={};
 let MMORE=false;
-function mMoreList(){ const L=mOrder().filter(f=>!MFAMS.includes(f)), mode=store('wfh-msort')||'rec', Q=qSur(), W=MFAMS.concat(['Clevenger','']);
+function mMoreList(){ const L=mOrder().filter(f=>!MBAR.includes(f)), mode=store('wfh-msort')||'rec', Q=qSur(), wbOf=f=>f==='Safety'?'Safety':Q.wb[f]||'', W=MFAMS.concat(['Clevenger','']);
   if(mode==='az') L.sort((a,b)=>mSurLabel(a).localeCompare(mSurLabel(b)));
-  else if(mode==='wb') L.sort((a,b)=>(W.indexOf(Q.wb[a]||'')+99)%99-(W.indexOf(Q.wb[b]||'')+99)%99||MORDN[b]-MORDN[a]);
+  else if(mode==='wb') L.sort((a,b)=>(W.indexOf(wbOf(a))+99)%99-(W.indexOf(wbOf(b))+99)%99||MORDN[b]-MORDN[a]);
   if(mSur().other.size) L.push('Other'); return {L,mode}; }
-function mFamBar(){ const core=mOrder().filter(f=>MFAMS.includes(f)), {L,mode}=mMoreList(), Q=qSur(), sel=mState.f&&!MFAMS.includes(mState.f)?mState.f:'';
-  const mfc=f=>MFCOL[f==='Grover'||f==='Stout'?'Bowne':f], btn=f=>`<button class="chip ${mState.f===f?'on':''}${mfc(f)?' mfc':''}"${mfc(f)?` style="--fc:${mfc(f)}"`:''} data-f="${f}">${f?mSurLabel(f):'All'}</button>`;
+function mFamBar(){ const core=mOrder().filter(f=>MBAR.includes(f)), {L,mode}=mMoreList(), Q=qSur(), sel=mState.f&&!MBAR.includes(mState.f)?mState.f:'';
+  const mfc=f=>MFCOL[f==='Grover'||f==='Stout'?'Bowne':f==='Borden'?'Wolcott':f], btn=f=>`<button class="chip ${mState.f===f?'on':''}${mfc(f)?' mfc':''}"${mfc(f)?` style="--fc:${mfc(f)}"`:''} data-f="${f}">${f?mSurLabel(f):'All'}</button>`;
   let h=`<div class="chips mfrow" id="mf">${['',...core].map(btn).join('')}${sel?`<button class="chip on msur" data-f="${sel}">${mSurLabel(sel)} ×</button>`:''}<button class="chip mmore${MMORE?' open':''}" id="mmore">+ ${L.length} more ${MMORE?'▴':'▾'}</button></div>`;
   if(MMORE){ let last=null; const nOf=f=>f==='Other'?mSur().other.size:MORDN[f];
-    const cells=L.map(f=>{ let hd=''; if(mode==='az'&&f!=='Other'){ const c=mSurLabel(f)[0]; if(c!==last){ hd=`<div class="mmh">${c}</div>`; last=c; } } else if(mode==='wb'){ const w=f==='Other'?'Other':(Q.wb[f]||'Recent family'); if(w!==last){ hd=`<div class="mmh">${w==='Other'||w==='Recent family'?w:w+' workbook'}</div>`; last=w; } }
-      return hd+`<button class="mmc${mState.f===f?' on':''}" data-f="${f}"${f==='Other'?` title="${esc(mSur().small.map(mSurLabel).join(', '))}"`:''}><i style="background:${f==='Other'?'#8f8574':roadCol(roadKey({n:'x '+f}))}"></i><b>${f==='Other'?'Other surnames':mSurLabel(f)}</b><span>${nOf(f)}</span></button>`; }).join('');
+    const cells=L.map(f=>{ let hd=''; if(mode==='az'&&f!=='Other'){ const c=mSurLabel(f)[0]; if(c!==last){ hd=`<div class="mmh">${c}</div>`; last=c; } } else if(mode==='wb'){ const w=f==='Other'?'Other':f==='Safety'?'Safety':(Q.wb[f]||'Recent family'); if(w!==last){ hd=`<div class="mmh">${w==='Other'||w==='Recent family'?w:w+' workbook'}</div>`; last=w; } }
+      return hd+`<button class="mmc${mState.f===f?' on':''}" data-f="${f}"${f==='Other'?` title="${esc(mSur().small.map(mSurLabel).join(', '))}"`:''}><i style="background:${f==='Other'?'#8f8574':f==='Safety'?mfc(f):roadCol(roadKey({n:'x '+f}))}"></i><b>${f==='Other'?'Other surnames':f==='Safety'?'Safety (first name)':mSurLabel(f)}</b><span>${nOf(f)}</span></button>`; }).join('');
     h+=`<div class="mmp" id="mmp"><div class="mmt"><b>More families</b><label for="msort">Sort</label><select id="msort">${[['rec','Most records'],['az','A–Z'],['wb','Workbook']].map(([k,t])=>`<option value="${k}"${mode===k?' selected':''}>${t}</option>`).join('')}</select></div><div class="mmg">${cells}</div></div>`; }
   return h; }
 const mSurLabel=k=>k==='Other'?'Other':k.replace(/^Vander(?=[A-Z])/,'Van der ').replace(/^Van(?=[A-Z])/,'Van ');

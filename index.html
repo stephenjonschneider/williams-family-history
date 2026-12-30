@@ -709,7 +709,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .figscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
 .figbig{width:1060px;padding:10px}.figbig svg{width:1060px;height:auto;display:block;border-radius:8px}
 @media (min-width:1100px){.figbig{width:auto}.figbig svg{width:100%}}
-.fanpop{position:absolute;z-index:9000;background:#fffaf0;border:1px solid #d8ccb4;box-shadow:0 .4em 1.4em rgba(0,0,0,.25);box-sizing:border-box;line-height:1.3}.fanpop .fpn{font-family:var(--head);font-size:1.3em;color:var(--green);padding-right:1.6em}.fanpop .fpy{color:#7a6e5e;font-size:.9em}.fanpop .fpg{margin:.4em 0;font-size:.9em}.fanpop .fpb{display:flex;gap:.5em;flex-wrap:wrap}.fanpop .chip{font-size:.9em;padding:.35em .8em;min-height:0}.fanpop .fpx{position:absolute;top:.2em;right:.4em;border:0;background:none;font-size:1.5em;color:#7a6e5e;cursor:pointer}.fanpop .gtag{font-size:.6em}</style>
+.fanpop{position:absolute;z-index:9000;background:#fffaf0;border:1px solid #d8ccb4;box-shadow:0 .4em 1.4em rgba(0,0,0,.25);box-sizing:border-box;line-height:1.3}.fanpop .fpn{font-family:var(--head);font-size:1.3em;color:var(--green);padding-right:1.6em}.fanpop .fpy{color:#7a6e5e;font-size:.9em}.fanpop .fpg{margin:.4em 0;font-size:.9em}.fanpop .fpb{display:flex;gap:.5em;flex-wrap:wrap}.fanpop .chip{font-size:.9em;padding:.35em .8em;min-height:0}.fanpop .fpx{position:absolute;top:.2em;right:.4em;border:0;background:none;font-size:1.5em;color:#7a6e5e;cursor:pointer}.fanpop .gtag{font-size:.6em}.medge{position:absolute;inset:0;z-index:790;pointer-events:none}.mea{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:5px;max-width:190px;padding:6px 9px;border:1px solid #d9cfb8;border-radius:999px;background:#fffaf0;color:#2a4a66;font:600 12px/1.1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 1px 5px rgba(30,20,10,.35);cursor:pointer}.mea b{font-weight:700;opacity:.75}.mea svg{flex:none}
+html.dark .mea{background:#1c1a16;color:#a9c8e6;border-color:#4a4337}
+</style>
 <style>
 :root{
   color-scheme:light;
@@ -1618,6 +1620,7 @@ html.dark .statnew{color:#d08a80!important}
 html.dark .lfig{border:1px solid #3e382b!important;background:#1a1711!important}
 html.dark .figbar button{border:1px solid #373227!important}
 html.dark .fanpop{background:#191610!important;border:1px solid #423b2e!important}
+html.dark .mea{border:1px solid #413b2d!important;background:#191610!important;color:#9eb9d0!important}
 html.dark .tbtn{background:rgba(28,26,19,0.14)!important;border:1px solid rgba(55,50,39,0.45)!important}
 html.dark .tbtn:active{background:rgba(28,26,19,0.28)!important}
 html.dark .tabs{background:rgba(26,23,17,0.98)!important}
@@ -4797,11 +4800,12 @@ function vMap(focus){
   });
   const zc=()=>{const z=MAP.getZoom(),c=MAP.getContainer().classList;c.toggle('zlow',z<12);c.toggle('zmid',z<13)}; MAP.on('zoomend',zc); zc();
   mapDeclutter(MAP); mapCluster(MAP,MK,MKR,by);
+  const MWT={}; Object.keys(by).forEach(k=>{ if(PL[k]) MWT[k]=by[k].length; }); edgeArrows(MAP,MWT);
   const mkey='map|'+(focus||'')+'|'+mState.f+'|'+(mState.ids?mState.label+mState.ids.size:'');
   if(MCARRY){ MVIEW[mkey]={c:MCARRY.c,z:MCARRY.z}; MCARRY=null; }
   if(PFOCUS){ const ll=PFOCUS; PFOCUS=null; MAP.setView(ll,17); setTimeout(()=>MAP.invalidateSize(),60); return; }
   if(mapMemory(mkey,MK)){ setTimeout(()=>MAP.invalidateSize(),60); return; }
-  if(mState.ids&&!focus){ const pts=[...new Set(recs.map(r=>r.pl))].map(k=>PL[k]).filter(Boolean).map(pl=>[pl.lat,pl.lon]); if(pts.length===1) MAP.setView(pts[0],13); else if(pts.length) MAP.fitBounds(pts,{padding:[30,30],maxZoom:13}); }
+  if(mState.ids&&!focus){ const pts=framePts(MWT); if(pts.length===1) MAP.setView(pts[0],13); else if(pts.length) MAP.fitBounds(pts,{padding:[30,30],maxZoom:13}); }
   if(focusMarker){MAP.setView(focusMarker.getLatLng(),PL[focus]&&(PL[focus].tier==='exact'||PL[focus].tier==='site')?16:13);setTimeout(()=>focusMarker.openPopup(),200)}
   setTimeout(()=>MAP.invalidateSize(),60);
 }
@@ -5037,6 +5041,55 @@ function vPic(id){const q=PIC[id]; if(!q) return vHome(); setTab('people'); cons
    ${(q.rec||[]).length?`<h3 class="sec">Related records</h3>${q.rec.map(r=>R[r]).filter(Boolean).map(r=>rrow(r)).join('')}`:''}
    <div class="tiny muted" style="margin-top:12px">From ${esc(q.s)}</div></div></div>`;}
 
+/* ---- where a place is, for framing a map on New Jersey and pointing to places off its edge ---- */
+let MCTY=null;
+function inCty(la,lo){ if(!MCTY) MCTY=JSON.parse(document.getElementById('counties').textContent).filter(c=>/^(Monmouth|Ocean)\b/.test(c.name)).flatMap(c=>c.rings); return MCTY.some(R=>{ let k=false; for(let i=0,j=R.length-1;i<R.length;j=i++){ const [xi,yi]=R[i],[xj,yj]=R[j]; if((yi>la)!==(yj>la)&&lo<(xj-xi)*(la-yi)/(yj-yi)+xi) k=!k; } return k; }); }
+const REGC={};
+function placeReg(pl){ if(REGC[pl.id]) return REGC[pl.id]; const la=pl.lat, lo=pl.lon, t=pl.label||''; let g;
+  if(la<39.86&&la>39.45&&lo>-74.42&&lo<-74) g='Southern Ocean Co.';
+  else if(inCty(la,lo)) g='Monmouth & Ocean';
+  else if(la>38.9&&la<41.36&&lo>-75.6&&lo<-73.9){
+    if(/N\.Y\.|New York|Manhattan|Staten|Long Island|Brooklyn/.test(t)) g='New York area';
+    else if(/Philadelphia|Pennsylvania|Bucks/.test(t)) g='Pennsylvania';
+    else if(la>40.53&&lo>-74.03) g='New York area';
+    else if(la<39.55||(la<39.97&&lo<-74.9)) g='South Jersey';
+    else if(la<40.17&&lo<-74.45) g='Burlington Co.';
+    else if(la<40.3&&lo>-74.35) g='Monmouth & Ocean';
+    else g='Central & north NJ'; }
+  else if(la>40.5&&la<41.35&&lo>=-73.95&&lo<-71.8) g=lo>-73.6?'Long Island':'New York area';
+  else if(la>41.3&&la<42.02&&lo>-71.9&&lo<-71.1) g='Rhode Island';
+  else if(la>41.2&&la<42.89&&lo>-73.5&&lo<-69.9) g=la<42.05&&lo<-71.8?'Connecticut':'Massachusetts';
+  else if(la>=42.89&&la<47.5&&lo>-73.4&&lo<-66) g='Northern New England';
+  else if(la>41.35&&la<45.1&&lo>=-79.8&&lo<=-73.3) g='Upstate New York';
+  else if(la>39.7&&la<42.3&&lo>-80.6&&lo<=-74.7) g='Pennsylvania';
+  else if(la>37.7&&la<41.8&&lo>-88.1&&lo<-84.8) g='Indiana';
+  else if(la>38.4&&la<42&&lo>=-84.8&&lo<=-80.5) g='Ohio';
+  else if(lo>-12&&lo<2.1&&la>49.5) g='Britain'; else if(lo>2&&lo<8&&la>49&&la<54) g='Holland';
+  else g=t.split(',').pop().replace(/\(.*/,'').trim()||'Farther off';
+  return REGC[pl.id]=g; }
+const NJREG=['Monmouth & Ocean','Southern Ocean Co.','Burlington Co.','South Jersey','Central & north NJ'];
+/* wt: {placeId: number of items}. When most of it is in New Jersey, the opening frame keeps to the counties that matter for this person; otherwise it takes in everything */
+function framePts(wt){ const by={}; let tot=0,nj=0; Object.entries(wt).forEach(([k,n])=>{ const g=placeReg(PL[k]); (by[g]=by[g]||{n:0,k:[]}).n+=n; by[g].k.push(k); tot+=n; if(NJREG.includes(g)) nj+=n; });
+  let use=Object.keys(by); if(nj&&nj>=tot*.5) use=use.filter(g=>NJREG.includes(g)&&(by[g].n>=nj*.15||g==='Monmouth & Ocean'));
+  const L0=use.length?use:Object.keys(by); return L0.flatMap(g=>by[g].k.map(k=>[PL[k].lat,PL[k].lon])); }
+/* small arrows at the edge of a map for groups of places that are wholly out of view; a tap goes there */
+function edgeArrows(M,wt){ const C=M.getContainer(), box=document.createElement('div'); box.className='medge'; C.appendChild(box); L.DomEvent.disableClickPropagation(box);
+  const by={}; Object.entries(wt).forEach(([k,n])=>{ const p=PL[k]; if(!p) return; const g=placeReg(p), o=by[g]=by[g]||{g,n:0,p:[],y:0,x:0}; o.n+=n; o.y+=p.lat*n; o.x+=p.lon*n; o.p.push([p.lat,p.lon]); });
+  const G=Object.values(by); let pop=false;
+  const draw=()=>{ box.innerHTML=''; if(pop||!M._loaded||M.getZoom()>=14) return; const S=M.getSize(), W=S.x, H=S.y; if(W<200||H<200) return; const V=M.getBounds(), cx=W/2, cy=H/2, pins=G.flatMap(o=>o.p.filter(q=>V.contains(q)).map(q=>M.latLngToContainerPoint(q))), used=[[0,0,62,100],[W-112,0,W,58],[0,H-30,190,H]];
+    let off=G.filter(o=>!o.p.some(q=>V.contains(q))); if(off.length>4){ const NE=['Massachusetts','Rhode Island','Northern New England','Connecticut'], ne=off.filter(o=>NE.includes(o.g)); if(ne.length>1) off=off.filter(o=>!ne.includes(o)).concat(ne.reduce((a,o)=>({g:'New England',n:a.n+o.n,x:a.x+o.x,y:a.y+o.y,p:a.p.concat(o.p)}),{n:0,x:0,y:0,p:[]})); }
+    off.sort((a,b)=>b.n-a.n).slice(0,6).forEach(o=>{ const q=M.latLngToContainerPoint([o.y/o.n,o.x/o.n]), dx=q.x-cx, dy=q.y-cy, b=document.createElement('button');
+      b.type='button'; b.className='mea'; b.title=`${o.g}: ${o.n} off the map. Tap to go there.`; b.setAttribute('aria-label',b.title);
+      const deg=Math.atan2(dy,dx)*180/Math.PI, ar=`<svg viewBox="0 0 24 24" width="15" height="15" style="transform:rotate(${deg.toFixed(0)}deg)"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`, tx=`<span>${esc(o.g)} <b>${o.n.toLocaleString()}</b></span>`;
+      b.innerHTML=dx<0?ar+tx:tx+ar; box.appendChild(b); const w=b.offsetWidth, h=b.offsetHeight, hw=W/2-w/2-7, hh=H/2-h/2-7, k=Math.min(hw/Math.max(1e-6,Math.abs(dx)),hh/Math.max(1e-6,Math.abs(dy)));
+      /* slide along the edge to the nearest spot clear of buttons and other arrows, and of pins where possible */
+      const x0=cx+dx*k-w/2, y0=cy+dy*k-h/2; let x=x0, y=y0, bs=1e9; const cand=[[x0,y0]];
+      for(let t=6;t<=H-h-6;t+=8) cand.push([dx<0?6:W-w-6,t]); for(let t=6;t<=W-w-6;t+=8) cand.push([t,dy<0?6:H-h-6]);
+      cand.forEach(([a,c])=>{ if(used.some(u=>a<u[2]+5&&a+w>u[0]-5&&c<u[3]+5&&c+h>u[1]-5)) return; const n=pins.filter(q=>q.x>a-13&&q.x<a+w+13&&q.y>c-13&&q.y<c+h+13).length, sc=Math.hypot(a-x0,c-y0)+n*70; if(sc<bs){ bs=sc; x=a; y=c; } });
+      b.style.left=x+'px'; b.style.top=y+'px'; used.push([x,y,x+w,y+h]);
+      b.onclick=e=>{ e.stopPropagation(); if(o.p.length===1) M.setView(o.p[0],11); else M.fitBounds(o.p,{padding:[50,50],maxZoom:11}); }; }); };
+  M.on('moveend zoomend resize',draw); M.on('popupopen',()=>{ pop=true; draw(); }); M.on('popupclose',()=>{ pop=false; setTimeout(draw,30); }); setTimeout(draw,90); draw(); }
+
 /* person + family map */
 const PMG=[['par','Parents','#6b4c9a',1],['self','This person','#9c3b2e',0],['ch','Children','#2f6f8f',-1],['gch','Grandchildren','#3f8a5a',-2]];
 let pmOn={par:1,self:1,ch:1,gch:1};
@@ -5062,7 +5115,7 @@ function vPMap(id){
   const pinR=mkMap();
   const at={};
   PMG.forEach(([k,t,c,gi])=>{ if(!pmOn[k]) return; G[k].forEach(pid=>pmHits(pid).forEach(h=>{const a=at[h.pl]=at[h.pl]||{}; (a[k]=a[k]||[]).push({pid,...h});}));});
-  const pts=[]; const rows=[]; const PMK={};
+  const pts=[]; const rows=[]; const PMK={}, PWT={};
   Object.entries(at).forEach(([plid,grp])=>{const pl=PL[plid]; const ks=PMG.map(g=>g[0]).filter(k=>grp[k]);
     const n=ks.reduce((s,k)=>s+grp[k].length,0);
     ks.forEach((k,i)=>{const c=PMG.find(g=>g[0]===k)[2]; const off=(i-(ks.length-1)/2)*0.0016;
@@ -5072,9 +5125,10 @@ function vPMap(id){
       const m=(nh?L.circleMarker([pl.lat,pl.lon+off],{pane:'pins',renderer:pinR,radius:rz(nh),color:'#fff',weight:2,fillColor:c,fillOpacity:pl.tier==='township'||pl.tier==='court'?.6:.95,dashArray:pl.tier==='township'?'3 3':null})
                  :L.circleMarker([pl.lat,pl.lon+off],{pane:'pins',renderer:pinR,radius:rad,color:c,weight:2.6,fillColor:'#fffdf6',fillOpacity:.75,dashArray:pl.tier==='township'?'3 3':null})).addTo(MAP);
       m.bindPopup(pmPop(pl,grp),{maxWidth:290}); if(!PMK[plid]) PMK[plid]=m;});
-    pts.push([pl.lat,pl.lon]); rows.push([pl,grp,n]);
+    pts.push([pl.lat,pl.lon]); PWT[plid]=n; rows.push([pl,grp,n]);
   });
-  if(!mapMemory('pmap|'+id+'|'+PMG.map(g=>pmOn[g[0]]).join(''),PMK)){ if(pts.length===1) MAP.setView(pts[0],13); else if(pts.length) MAP.fitBounds(pts,{padding:[30,30],maxZoom:13}); }
+  if(!mapMemory('pmap|'+id+'|'+PMG.map(g=>pmOn[g[0]]).join(''),PMK)){ if(pts.length===1) MAP.setView(pts[0],13); else if(pts.length){ const fp=framePts(PWT); if(fp.length===1) MAP.setView(fp[0],12); else MAP.fitBounds(fp,{padding:[34,34],maxZoom:13}); } }
+  edgeArrows(MAP,PWT);
   rows.sort((a,b)=>b[2]-a[2]);
   document.getElementById('pmlist').innerHTML=rows.length?`<h3 class="sec">Places (${rows.length})</h3>`+rows.map(([pl,grp,n])=>`<div class="card small" style="padding:9px 12px"><b>${esc(pl.label.split(/[(–]/)[0].trim())}</b> <span class="tiny muted">${esc(TIERTXT[pl.tier]||'')}</span><div class="tiny" style="margin-top:4px">${PMG.filter(g=>grp[g[0]]).map(([k,t,c])=>{const who=[...new Set(grp[k].map(h=>h.pid))]; return `<div><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c}"></i> ${who.map(w=>`<a href="#p-${w}">${esc(P[w].n)}</a>`).join(', ')} — ${grp[k].length} item${grp[k].length>1?'s':''}</div>`}).join('')}</div></div>`).join(''):'<div class="empty">Nothing to show for the groups selected.</div>';
   setTimeout(()=>MAP&&MAP.invalidateSize(),60);

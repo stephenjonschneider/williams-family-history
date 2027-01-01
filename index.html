@@ -1446,6 +1446,7 @@ html.dark #mlg .lggo:disabled{background:#2b3238!important;border-color:#2b3238!
 html.dark .mapsrc{background:rgba(26,23,17,.94)!important}html.dark .mapsrc a>b,html.dark .mapsrc a>svg{color:#8fbce0!important}
 .maplegend .lg.dis{opacity:.4;cursor:default}
 .maplegend .lgnote{width:100%;line-height:1.4;font-size:12px;color:var(--muted,#7a7262);margin-left:2px}
+.pmk{cursor:pointer}.pmk svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.pmli svg,.pmleg svg{vertical-align:-4px;margin-right:3px}.pmleg svg{margin:-3px -2px -3px -4px}
 .msg{cursor:pointer}.msg svg,.lg svg{display:block}.msg svg{width:100%;height:100%;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.msg path,.msg circle,.lg svg[style*="--c"] path,.lg svg[style*="--c"] circle{fill:var(--c)}.msg .h *{fill:#fff;stroke:#fff;stroke-width:3;stroke-linejoin:round}.lg .h{display:none}
 .msg .w,.lg svg[style*="--c"] .w{fill:#fff}.msg .l,.lg svg[style*="--c"] .l{fill:none;stroke:#fff;stroke-width:2}.sgfar .msg svg{transform:scale(.72)}.sgoff{display:none!important}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
@@ -5297,7 +5298,14 @@ function edgeArrows(M,wt){ const C=M.getContainer(), box=document.createElement(
   M.on('moveend zoomend resize',draw); M.on('popupopen',()=>{ pop=true; draw(); }); M.on('popupclose',()=>{ pop=false; setTimeout(draw,30); }); setTimeout(draw,90); draw(); }
 
 /* person + family map */
-const PMG=[['par','Parents','#6b4c9a',1],['self','This person','#9c3b2e',0],['ch','Children','#2f6f8f',-1],['gch','Grandchildren','#3f8a5a',-2]];
+/* colour says which family (the person's own dot colour, as on the home page list); shape and shade say which generation: older darker, younger lighter */
+const PMG=[['par','Parents',-.26,1],['self','This person',0,0],['ch','Children',.3,-1],['gch','Grandchildren',.56,-2]];
+const pmTint=(c,k)=>'#'+[1,3,5].map(i=>{ const v=parseInt(c.slice(i,i+2),16); return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0'); }).join('');
+const PMSH={par:r=>`M0 ${-r*1.2}L${r*1.14} ${r*.82}H${-r*1.14}Z`,self:r=>`M${-r} 0a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`,ch:r=>`M${-r*.9} ${-r*.9}H${r*.9}V${r*.9}H${-r*.9}Z`,gch:r=>`M0 ${-r*1.25}L${r*1.25} 0L0 ${r*1.25}L${-r*1.25} 0Z`};
+/* one marker: filled = lived or held land there, hollow = only named there, an outer line as well = both; broken line = township only */
+function pmSvg(k,c0,r,o={}){ const g=PMG.find(x=>x[0]===k), c=pmTint(c0,g[2]), dk=pmTint(c0,-.58), R=r+(o.both?4:0)+4, w=Math.ceil(R*1.25)*2, d=PMSH[k](r), ds=o.town?' stroke-dasharray="3 2.4"':'';
+  return `<svg viewBox="${-w/2} ${-w/2} ${w} ${w}" width="${w}" height="${w}" stroke-linejoin="round">${o.both?`<path d="${PMSH[k](r+4)}" fill="none" style="stroke:#fff" stroke-width="3.6"/><path d="${PMSH[k](r+4)}" fill="none" stroke="${c}" stroke-width="2"/>`:''}<path d="${d}"  style="stroke:#fff" stroke-width="${o.hollow?6:4.6}"/>`
+   +(o.hollow?`<path d="${d}" style="fill:#fffdf6;stroke:${k==='gch'?pmTint(c0,.3):c}" stroke-width="3"${ds}/>`:`<path d="${d}" fill="${c}"${o.soft?' fill-opacity=".7"':''} stroke="${dk}" stroke-width="1.4"${ds}/>`)+'</svg>'; }
 let pmOn={par:1,self:1,ch:1,gch:1};
 function pmPeople(id){const p=P[id]; const ok=x=>P[x]&&!P[x].living&&!P[x].virt;
   const ch=(p.ch||[]).filter(ok); const g=[]; ch.forEach(c=>(P[c].ch||[]).filter(ok).forEach(x=>{if(!g.includes(x))g.push(x)}));
@@ -5310,13 +5318,13 @@ function pmHits(pid){const p=P[pid], out=[];
 function pmapCount(id){const G=pmPeople(id); return Object.values(G).flat().reduce((n,x)=>n+pmHits(x).length,0)}
 function vPMap(id){
   const p=P[id]; if(!p) return vHome(); setTab('map');
-  const G=pmPeople(id);
+  const G=pmPeople(id), C0=rivCol(p);
   app.innerHTML=topBar('Map · '+(p.living?'Living':p.n),true)+`<div class="wrap">
    <div class="card small" style="padding:9px 12px">Where ${esc(p.living?'this person':p.n)} and close family appear in the records: birth and death places plus every mapped record tied to each person. Tap a group to show or hide it. Living people are left off.</div>
-   <div class="pmleg" id="pml">${PMG.map(([k,t,c])=>`<button data-k="${k}" class="${pmOn[k]?'on':''}"${G[k].length?'':' disabled'}><i style="background:${c}"></i>${t} (${G[k].length})</button>`).join('')}</div>
+   <div class="pmleg" id="pml">${PMG.map(([k,t])=>`<button data-k="${k}" class="${pmOn[k]?'on':''}" aria-pressed="${!!pmOn[k]}">${pmSvg(k,C0,6)}${t} (${G[k].length})</button>`).join('')}</div>
    <div id="map"></div><div id="pmlist"></div>
-   <div class="card tiny muted">A filled circle means the person lived there or held land there (or was born or died there); a hollow ring means they are only named there or were visiting, as at a funeral; a ring around a filled circle means both. Pins are approximate unless marked as an identified site. Court records sit at the county court house where they were made, not where the family lived.</div></div>`;
-  document.getElementById('pml').onclick=e=>{const b=e.target.closest('[data-k]'); if(b&&!b.disabled){pmOn[b.dataset.k]=pmOn[b.dataset.k]?0:1; vPMap(id)}};
+   <div class="card tiny muted">The color is the person’s family. The shape is the generation: a triangle for parents, a circle for this person, a square for children and a diamond for grandchildren. A filled shape means they lived there or held land there (or were born or died there); a hollow one means they are only named there or were visiting, as at a funeral; an extra outline around a filled shape means both. Pins are approximate unless marked as an identified site. Court records sit at the county court house where they were made, not where the family lived.</div></div>`;
+  document.getElementById('pml').onclick=e=>{const b=e.target.closest('[data-k]'); if(b){pmOn[b.dataset.k]=pmOn[b.dataset.k]?0:1; vPMap(id)}};
   if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div class="empty">Map could not load.</div>';return}
   const pinR=mkMap();
   const at={};
@@ -5324,22 +5332,19 @@ function vPMap(id){
   const pts=[]; const rows=[]; const PMK={}, PWT={};
   Object.entries(at).forEach(([plid,grp])=>{const pl=PL[plid]; const ks=PMG.map(g=>g[0]).filter(k=>grp[k]);
     const n=ks.reduce((s,k)=>s+grp[k].length,0);
-    ks.forEach((k,i)=>{const c=PMG.find(g=>g[0]===k)[2]; const off=(i-(ks.length-1)/2)*0.0016;
-      const hs=grp[k], nh=hs.filter(h=>h.tie==='home').length, nr=hs.length-nh;
-      const rz=n=>Math.min(14,6+Math.sqrt(n)*2), rad=rz(hs.length);
-      if(nh&&nr) L.circleMarker([pl.lat,pl.lon+off],{pane:'pins',renderer:pinR,radius:rad+3,color:c,weight:1.6,fill:false,interactive:false}).addTo(MAP);
-      const m=(nh?L.circleMarker([pl.lat,pl.lon+off],{pane:'pins',renderer:pinR,radius:rz(nh),color:'#fff',weight:2,fillColor:c,fillOpacity:pl.tier==='township'||pl.tier==='court'?.6:.95,dashArray:pl.tier==='township'?'3 3':null})
-                 :L.circleMarker([pl.lat,pl.lon+off],{pane:'pins',renderer:pinR,radius:rad,color:c,weight:2.6,fillColor:'#fffdf6',fillOpacity:.75,dashArray:pl.tier==='township'?'3 3':null})).addTo(MAP);
-      m.bindPopup(pmPop(pl,grp),{maxWidth:290}); if(!PMK[plid]) PMK[plid]=m;});
+    ks.forEach((k,i)=>{ const hs=grp[k], nh=hs.filter(h=>h.tie==='home').length, nr=hs.length-nh, rad=Math.min(13,5.5+Math.sqrt(nh||hs.length)*1.7), sv=pmSvg(k,C0,rad,{hollow:!nh,both:nh&&nr,town:pl.tier==='township',soft:pl.tier==='township'||pl.tier==='court'}), w=+sv.match(/width="(\d+)"/)[1];
+      /* several generations at one place stand side by side, the person in front */
+      const m=L.marker([pl.lat,pl.lon],{pane:'pins',keyboard:false,zIndexOffset:k==='self'?900:k==='par'?600:k==='ch'?300:0,icon:L.divIcon({className:'pmk',html:sv,iconSize:[w,w],iconAnchor:[w/2-(i-(ks.length-1)/2)*13,w/2]})}).addTo(MAP);
+      m.bindPopup(pmPop(pl,grp,C0),{maxWidth:290}); if(!PMK[plid]||k==='self') PMK[plid]=m;});
     pts.push([pl.lat,pl.lon]); PWT[plid]=n; rows.push([pl,grp,n]);
   });
   if(!mapMemory('pmap|'+id+'|'+PMG.map(g=>pmOn[g[0]]).join(''),PMK)){ if(pts.length===1) MAP.setView(pts[0],13); else if(pts.length){ const fp=framePts(PWT); if(fp.length===1) MAP.setView(fp[0],12); else MAP.fitBounds(fp,{padding:[34,34],maxZoom:13}); } }
   edgeArrows(MAP,PWT);
   rows.sort((a,b)=>b[2]-a[2]);
-  document.getElementById('pmlist').innerHTML=rows.length?`<h3 class="sec">Places (${rows.length})</h3>`+rows.map(([pl,grp,n])=>`<div class="card small" style="padding:9px 12px"><b>${esc(pl.label.split(/[(–]/)[0].trim())}</b> <span class="tiny muted">${esc(TIERTXT[pl.tier]||'')}</span><div class="tiny" style="margin-top:4px">${PMG.filter(g=>grp[g[0]]).map(([k,t,c])=>{const who=[...new Set(grp[k].map(h=>h.pid))]; return `<div><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c}"></i> ${who.map(w=>`<a href="#p-${w}">${esc(P[w].n)}</a>`).join(', ')} — ${grp[k].length} item${grp[k].length>1?'s':''}</div>`}).join('')}</div></div>`).join(''):'<div class="empty">Nothing to show for the groups selected.</div>';
+  document.getElementById('pmlist').innerHTML=rows.length?`<h3 class="sec">Places (${rows.length})</h3>`+rows.map(([pl,grp,n])=>`<div class="card small" style="padding:9px 12px"><b>${esc(pl.label.split(/[(–]/)[0].trim())}</b> <span class="tiny muted">${esc(TIERTXT[pl.tier]||'')}</span><div class="tiny" style="margin-top:4px">${PMG.filter(g=>grp[g[0]]).map(([k,t])=>{const who=[...new Set(grp[k].map(h=>h.pid))]; return `<div class="pmli">${pmSvg(k,C0,5)} ${who.map(w=>`<a href="#p-${w}">${esc(P[w].n)}</a>`).join(', ')} — ${grp[k].length} item${grp[k].length>1?'s':''}</div>`}).join('')}</div></div>`).join(''):'<div class="empty">Nothing to show for the groups selected.</div>';
   setTimeout(()=>MAP&&MAP.invalidateSize(),60);
 }
-function pmPop(pl,grp){return `<b>${esc(pl.label)}</b><div class="tiny muted">${esc(TIERTXT[pl.tier]||'')}</div>`+PMG.filter(g=>grp[g[0]]).map(([k,t,c])=>`<div style="margin-top:6px;font-weight:600;color:${c}">${t}</div>`+grp[k].slice(0,25).map(h=>h.r?`<a href="#r-${h.r.id}">${esc(P[h.pid].n.split(' ')[0])} · ${esc(String(h.r.sd||'').slice(0,4))} ${esc(rtitle(h.r).slice(0,55))}${h.tie==='ref'?' <span class="tiny muted">· named / visiting</span>':''}</a>`:`<a href="#p-${h.pid}">${esc(P[h.pid].n)} · ${esc(h.what)}</a>`).join('')+(grp[k].length>25?`<div class="tiny muted">…${grp[k].length-25} more</div>`:'')).join('');}
+function pmPop(pl,grp,C0){return `<b>${esc(pl.label)}</b><div class="tiny muted">${esc(TIERTXT[pl.tier]||'')}</div>`+PMG.filter(g=>grp[g[0]]).map(([k,t])=>`<div class="pmli" style="margin-top:6px;font-weight:600">${pmSvg(k,C0,5.5)} ${t}</div>`+grp[k].slice(0,25).map(h=>h.r?`<a href="#r-${h.r.id}">${esc(P[h.pid].n.split(' ')[0])} · ${esc(String(h.r.sd||'').slice(0,4))} ${esc(rtitle(h.r).slice(0,55))}${h.tie==='ref'?' <span class="tiny muted">· named / visiting</span>':''}</a>`:`<a href="#p-${h.pid}">${esc(P[h.pid].n)} · ${esc(h.what)}</a>`).join('')+(grp[k].length>25?`<div class="tiny muted">…${grp[k].length-25} more</div>`:'')).join('');}
 
 /* me */
 const REL=n=>n===0?'You':n===1?'Your parent':n===2?'Your grandparent':n===3?'Your great-grandparent':`Your ${n-2}× great-grandparent`;

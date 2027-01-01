@@ -711,6 +711,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 @media (min-width:1100px){.figbig{width:auto}.figbig svg{width:100%}}
 .fanpop{position:absolute;z-index:9000;background:#fffaf0;border:1px solid #d8ccb4;box-shadow:0 .4em 1.4em rgba(0,0,0,.25);box-sizing:border-box;line-height:1.3}.fanpop .fpn{font-family:var(--head);font-size:1.3em;color:var(--green);padding-right:1.6em}.fanpop .fpy{color:#7a6e5e;font-size:.9em}.fanpop .fpg{margin:.4em 0;font-size:.9em}.fanpop .fpb{display:flex;gap:.5em;flex-wrap:wrap}.fanpop .chip{font-size:.9em;padding:.35em .8em;min-height:0}.fanpop .fpx{position:absolute;top:.2em;right:.4em;border:0;background:none;font-size:1.5em;color:#7a6e5e;cursor:pointer}.fanpop .gtag{font-size:.6em}.medge{position:absolute;inset:0;z-index:790;pointer-events:none}.mea{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:5px;max-width:190px;padding:6px 9px;border:1px solid #d9cfb8;border-radius:999px;background:#fffaf0;color:#2a4a66;font:600 12px/1.1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 1px 5px rgba(30,20,10,.35);cursor:pointer}.mea b{font-weight:700;opacity:.75}.mea svg{flex:none}
 html.dark .mea{background:#1c1a16;color:#a9c8e6;border-color:#4a4337}
+.sigl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:4px 0 12px;cursor:pointer}
+.sigi{display:inline-block;max-width:min(230px,72vw);color:#22354f}.sigi img{display:block;max-width:100%;max-height:92px;width:auto;height:auto}
+.sigi.on{background:currentColor;-webkit-mask:var(--s) center/100% 100% no-repeat;mask:var(--s) center/100% 100% no-repeat}.sigi.on img{opacity:0}
+html.dark .sigi{color:#dfe6ee}
+.sigl span{font-size:12.5px;opacity:.72}
 </style>
 <style>
 :root{
@@ -1635,6 +1640,7 @@ html.dark .lfig{border:1px solid #3e382b!important;background:#1a1711!important}
 html.dark .figbar button{border:1px solid #373227!important}
 html.dark .fanpop{background:#191610!important;border:1px solid #423b2e!important}
 html.dark .mea{border:1px solid #413b2d!important;background:#191610!important;color:#9eb9d0!important}
+html.dark .sigi{color:#b3c4da!important}
 html.dark .tbtn{background:rgba(28,26,19,0.14)!important;border:1px solid rgba(55,50,39,0.45)!important}
 html.dark .tbtn:active{background:rgba(28,26,19,0.28)!important}
 html.dark .tabs{background:rgba(26,23,17,0.98)!important}
@@ -4266,6 +4272,10 @@ function rlogSplit(t){ t=String(t); if(t.length<=520) return [t,''];
 function rlogHtml(t){ const [h,r]=rlogSplit(t); if(!r) return `<div class="kv"><b>Research log</b><span class="long">${esc(h)}</span></div>`;
   const n=r.split(/\s+/).length;
   return `<div class="kv rlog"><b>Research log <button class="rlbtn" onclick="const g=this.closest('.rlog'),d=g.querySelector('.rlbody'); d.hidden=!d.hidden; g.querySelector('.rldots').hidden=!d.hidden; this.textContent=d.hidden?'Read the rest ▾':'Show less ▴'">Read the rest ▾</button></b><span class="long">${esc(h)}</span><span class="rldots"> … <span class="rln">(${n.toLocaleString()} more words)</span></span><span class="long rlbody" hidden>\n${esc(r)}</span></div>`; }
+/* signatures: [record, year, 1 = a mark, what the paper is]. Ink only, cut from the original paper; drawn in the page's own ink color */
+const SIGS={p16:['WO-1535','1828',0],p15:['WO-1519','1804',0],p77:['WO-0537','1768',0],p36:['WO-0537','1768',0],p10:['WO-1183','before 1874',0],p9398:['L-0879','1825',0],p9443:['L-0761','1748',0],p9444:['L-0761','1748',1],p9461:['WO-0499','1791',0],p9429:['C-0408','1764',0],p9432:['C-0408','1764',1],p107:['WO-0534','1753',0]};
+function sigLine(p){ const g=SIGS[p.id]; if(!g||p.living) return ''; const w=/^(Hannah|Ester|Rachel|Barbery)/.test(p.n), u=`docs/sig/${p.id}_${g[0]}.png`, c=g[2]?`${w?'Her':'His'} mark, ${g[1]}`:`Signature, ${g[1]}`;
+  return `<div class="sigl" onclick="go('r-${g[0]}')" role="link" tabindex="0"><div class="sigi" role="img" aria-label="${esc(c)}"><img src="${u}" alt="" onload="const q=this.parentNode;q.style.setProperty('--s','url('+this.src+')');q.classList.add('on')"></div><span>${c}${R[g[0]]?' · from the original':''}</span></div>`; }
 function vPerson(id){
   const p=P[id]; if(!p) return vHome();
   setTab('people');
@@ -4288,7 +4298,7 @@ function vPerson(id){
      ${r.cc?`<div class="kv cc"><b>Current conclusion</b><span class="long">${esc(r.cc)}</span></div>`:''}${r.name?`<div class="kv"><b>Name in the research</b>${esc(r.name)}</div>`:''}${r.label?`<div class="kv"><b>Who</b>${esc(r.label)}</div>`:''}${r.dates?`<div class="kv"><b>Dates</b>${esc(r.dates)}</div>`:''}${r.par?`<div class="kv"><b>Parents (basis)</b>${esc(r.par)}</div>`:''}${r.spouse?`<div class="kv"><b>Spouse</b>${esc(r.spouse)}</div>`:''}${r.res?`<div class="kv"><b>Residence</b>${esc(r.res)}</div>`:''}${r.proof?`<div class="kv"><b>Proof status</b>${esc(r.proof)}</div>`:''}${r.notes?rlogHtml(r.notes):''}</details>`).join('');
   const recs=(p.rec||[]).map(x=>R[x]).filter(Boolean).sort((a,b)=>String(a.sd).localeCompare(String(b.sd)));
   app.innerHTML=topBar(p.living?'Living relative':p.n,true)+`<div class="wrap">
-   <div class="card">${portrait(p)}<div class="pname">${esc(p.n)}${gtag(p)}</div>${facts}${flag}${relLine(id)}
+   <div class="card">${portrait(p)}<div class="pname">${esc(p.n)}${gtag(p)}</div>${sigLine(p)}${facts}${flag}${relLine(id)}
      <div class="btns b6"><button class="btn fill" onclick="TREEP='${id}';go('chart-${id}')">Tree</button>${pmapCount(id)?`<button class="btn fill" onclick="go('pmap-${id}')">📍 Map</button>`:''}${!p.living&&plChain(id).length>1?`<button class="btn fill" onclick="plGo()">Proof line</button>`:''}${dHas(id)?`<button class="btn fill" onclick="go('desc-${id}')">Descendants</button>`:''}${p.you?'<button class="btn fill" onclick="go(\'me\')">Edit my line</button>':''}</div>${(typeof LIVES!=='undefined'?LIVES:[]).filter(L=>L.pid===id||(L.ppl||[]).includes(id)).map(L=>`<button class="biobtn" onclick="go('life-${L.k}')"><span>📖 Read ${esc(L.ts||firstName(p))}’s story</span><span class="small">${esc(L.t)} ›</span></button>`).join('')}</div>
    ${IMGS[id]?IMGS[id].map(im=>`<div class="card"><img class="photo-hero" src="${im.src}" alt=""><div class="figcap">${esc(im.cap)}</div></div>`).join(''):''}
    ${proofCard(p)}
@@ -6805,7 +6815,7 @@ function genHead(p,prev){ if(pState.f!=='dl'||!p.G||(prev&&prev.G===p.G)) return
       if(t) r=r.replace('<div class="s">',`<div class="prel">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</div><div class="s">`); }
     return r; }; })();
 /* home: what changed lately */
-const WHATSNEW={"d": "2027-01-01", "items": [["A daughter of Nathaniel Brittain (G9) no list had named: Mary, wife of William Kirby, from her husband’s will of 1805", "r-WO-1506"], ["His sons Thomas and Nathaniel are named in their uncle Abraham’s will of 1783", "r-WO-1503"], ["His brother Richard Britton went to Pennsylvania about 1777 and very probably died at Tinicum in the winter of 1801–02", "r-WO-1491"], ["“The widow Britton’s” blacksmith shop stood by Britton’s Tavern in 1809; she was very probably Rachel (G9)", "r-WO-1540"], ["Thomas C. Matthews of Colts Neck was the son of Charles, not of Thomas: the deed of 1801 read again", "r-L-1747"], ["Lydia Layton is now a Strong daughter of Anthony Layton of Middletown, and her sister Mary joins the tree", "r-L-1727"], ["On the map, homes, churches and photographs now have their own signs, in their family’s color", "map"], ["Choose a family on the map to see the main names that run into it, listed under the map", "map"], ["Nathaniel Brittain (G9) is now probably the son of Richard Britton (G10) of Upper Freehold, raised from Hypothesis", "p-p9549"], ["Hannah Salter was not Nathaniel’s mother: her brother’s will of 1785 names her four children, and he is not one of them. She and her Salter, Stillwell and Throckmorton family leave the direct line", "r-WO-1425"]]};
+const WHATSNEW={"d": "2027-01-01", "items": [["Signatures: the first twelve ancestors now have their own handwriting on their pages. Start with Barbery Cooper’s mark of 1764", "p-p9432"], ["A daughter of Nathaniel Brittain (G9) no list had named: Mary, wife of William Kirby, from her husband’s will of 1805", "r-WO-1506"], ["His sons Thomas and Nathaniel are named in their uncle Abraham’s will of 1783", "r-WO-1503"], ["His brother Richard Britton went to Pennsylvania about 1777 and very probably died at Tinicum in the winter of 1801–02", "r-WO-1491"], ["“The widow Britton’s” blacksmith shop stood by Britton’s Tavern in 1809; she was very probably Rachel (G9)", "r-WO-1540"], ["Thomas C. Matthews of Colts Neck was the son of Charles, not of Thomas: the deed of 1801 read again", "r-L-1747"], ["Lydia Layton is now a Strong daughter of Anthony Layton of Middletown, and her sister Mary joins the tree", "r-L-1727"], ["On the map, homes, churches and photographs now have their own signs, in their family’s color", "map"], ["Choose a family on the map to see the main names that run into it, listed under the map", "map"], ["Nathaniel Brittain (G9) is now probably the son of Richard Britton (G10) of Upper Freehold, raised from Hypothesis", "p-p9549"], ["Hannah Salter was not Nathaniel’s mother: her brother’s will of 1785 names her four children, and he is not one of them. She and her Salter, Stillwell and Throckmorton family leave the direct line", "r-WO-1425"]]};
 /* main page: names that open the same map as the Map button on a person's own page (the person and close family) */
 const MAPNAMES=['p657','p1135','p1060','p649','p1304','p282','p36','p31','p49','p18','p30','p8','p14','p5','p4','p2',
   'p1292','p981','p99','p107','p62','p127','p106','p79','p133','p69','p68','p63','p39','p80','p56','p38',

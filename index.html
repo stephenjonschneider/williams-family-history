@@ -3227,7 +3227,7 @@ function homeRiv(){ const keep=ME; let sv=''; try{ ME=null; sv=riversSvg()||''; 
   const m=sv.match(/<svg class="rv"[\s\S]*<\/svg>/); if(!m) return ''; m[0]=rivTall(m[0],2);
   return `<div class="card homemap homeriv fr fr2" onclick="go('rivers')"><div class="skick">THE RIVERS OF THE FAMILY</div><div class="hmt">Every line flows into one</div><div class="hmbox">${m[0]}</div><div class="tiny muted" style="margin-top:6px">Each stream is a family line, joining where two families married, down to the children of Thomas and Mary Williams. Tap to explore.</div></div>`; }
 function vRivers(){ setTab('tree'); store('wfh-tree','rivers');
-  app.innerHTML=topBar('The rivers of the family',true)+`<div class="wrap"><div class="chartbar">${treeSeg('rivers')}</div>${rivCard()||'<div class="card small">Not enough family lines to draw yet.</div>'}${foundCard()}${famLines()}</div>`; rivKeep('rivers'); }
+  app.innerHTML=topBar('The rivers of the family',true)+`<div class="wrap"><div class="chartbar">${treeSeg('rivers')}</div>${rivCard()||'<div class="card small">Not enough family lines to draw yet.</div>'}${foundCard()}</div>`; rivKeep('rivers'); }
 /* the rivers chart scrolls sideways: remember where the reader was, so tapping a name and coming back lands on the same stretch */
 /* two-finger zoom inside the Rivers frame (one finger still scrolls the page): from the whole chart fitting the frame up to twice its size */
 let RVZ=1;
@@ -3242,7 +3242,7 @@ let RVZ=1;
   document.addEventListener('wheel',e=>{ const w=e.target.closest&&e.target.closest('.rivwrap'); if(!w||!e.ctrlKey) return; e.preventDefault(); zoom(w,RVZ*Math.exp(-e.deltaY/200),e.clientX); },{passive:false});
 })();
 const RIVX={}; function rivKeep(k){ const el=document.querySelector('.rivwrap'); if(!el) return; const v=RIVX[k]; if(typeof v==='number'){ el.scrollLeft=v; requestAnimationFrame(()=>{ el.scrollLeft=v; }); } el.addEventListener('scroll',()=>{ RIVX[k]=el.scrollLeft; },{passive:true}); }
-/* the family lines, listed below the rivers (the separate Family page was folded into Rivers, 25 Dec 2026) */
+/* the family lines, listed below the fan (moved from under the rivers, 1 Jan 2027) */
 function famLines(){
   const te=P[D.anchor], ma=te.sp.map(s=>s[0]).find(x=>P[x]&&/Wolcott/.test(P[x].n));
   const lineStart={Williams:D.anchor,Layton:findP('Elizabeth Layton',1805),Newman:findP('Catherine Louisa Newman',1840),Wolcott:ma,Bowne:findP('Catherine Bowne',1718),Safety:findP('Safety Layton',1737),Cooper:findP('Neeltje Cooper',1726),Brewer:findP('Mary Brewer',1764),Clevenger:findP('Elizabeth Ann Clevenger',1845)};
@@ -3394,6 +3394,7 @@ function vFan(id){ setTab('tree'); store('wfh-tree','fan'); const root=(id&&P[id
    <div class="tiny muted" style="margin:4px 2px 10px">Centred on <b>${esc(rp.living?'Living':rp.n)}</b>${gtag(rp)}${rp.group?' (Harry, Edward, Daniel and their brothers and sisters, born 1880s–1900s)':''}. ${known} of ${poss} possible ancestors in ${FANS.n} generations are named; ${strong} of them are very strongly or well supported.</div>
    <div class="card small"><b style="display:block">Centre the fan on someone else</b><input class="search" id="fanq" type="search" placeholder="Type a name…" autocomplete="off" style="margin-top:8px"><div id="fanres"></div>
     ${root!==fanRoot()?`<button class="more" onclick="TREEP=null;go('fan')" style="margin-top:8px">↺ Reset to ${esc(P[fanRoot()].group?'the Williams children':P[fanRoot()].n)}</button>`:''}</div>${ME&&ME.you&&root!==ME.you?`<button class="more" onclick="go('fan-${ME.you}')">Centre the fan on you</button>`:''}
+   ${famLines()}
   </div>`;
   const fq=document.getElementById('fanq'), fr=document.getElementById('fanres');
   fq.oninput=()=>{ const T=qTerms(fq.value.trim().toLowerCase()); if(!fq.value.trim()){ fr.innerHTML=''; return; }
@@ -6688,7 +6689,7 @@ function route(){
   const back=RETURNING; RETURNING=false; CURKEY=''; WASBACK=back; PREVH=THISH; THISH=h;
   if((h==='map'||h.startsWith('map-'))&&!back){ MHIDE.clear(); MDRAFT=null; }
   if(h==='home') vHome(); else if(h==='archives') vArchives(); else if(h==='ask') vAsk(); else if(h==='ask-log') vAskLog(); else if(h.startsWith('ask-')) vAsk(h.slice(4)); else if(h==='people') vPeople(); else if(h==='records') vRecords(); else if(h==='map') vMap();
-  else if(h==='me') vMe(); else if(h==='kids') vKids(); else if(h==='kidstory') vKStory(); else if(h==='story') vStory(); else if(h==='rivers'||h==='family') vRivers(); else if(h==='names') vNames(); else if(h==='lives') vLives(); else if(h.startsWith('life-')) vLife(h.slice(5)); else if(h==='marks') vMarks(); else if(h==='road') vRoad(); else if(h==='maptour') vRoad(true,true); else if(h==='mapmove') vRoad(true); else if(h==='maphome') vHomes(); else if(h==='fan') vFan(); else if(h.startsWith('fan-')) vFan(h.slice(4)); else if(h==='help') vHelp(); else if(h==='gather') vGather(); else if(h.startsWith('gather-')) vGatherStory(h.slice(7)); else if(h==='land') vLand(); else if(h.startsWith('land-')) vLandStory(h.slice(5)); else if(h.startsWith('kid-')) vKidGame(h.slice(4));
+  else if(h==='me') vMe(); else if(h==='kids') vKids(); else if(h==='kidstory') vKStory(); else if(h==='story') vStory(); else if(h==='rivers') vRivers(); else if(h==='family') vFan(); else if(h==='names') vNames(); else if(h==='lives') vLives(); else if(h.startsWith('life-')) vLife(h.slice(5)); else if(h==='marks') vMarks(); else if(h==='road') vRoad(); else if(h==='maptour') vRoad(true,true); else if(h==='mapmove') vRoad(true); else if(h==='maphome') vHomes(); else if(h==='fan') vFan(); else if(h.startsWith('fan-')) vFan(h.slice(4)); else if(h==='help') vHelp(); else if(h==='gather') vGather(); else if(h.startsWith('gather-')) vGatherStory(h.slice(7)); else if(h==='land') vLand(); else if(h.startsWith('land-')) vLandStory(h.slice(5)); else if(h.startsWith('kid-')) vKidGame(h.slice(4));
   else if(h.startsWith('p-')) vPerson(h.slice(2)); else if(h.startsWith('anc-')) vAnc(h.slice(4)); else if(h.startsWith('str-')) vStr(h.slice(4)); else if(h.startsWith('chart-')) vChart(h.slice(6)); else if(h.startsWith('desc-')) vDesc(h.slice(5)); else if(h==='founders') vFounders();
   else if(h.startsWith('r-')) vRecord(h.slice(2)); else if(h.startsWith('map-')) vMap(h.slice(4)); else if(h.startsWith('pmap-')) vPMap(h.slice(5)); else if(h.startsWith('pic-')) vPic(h.slice(4)); else if(h==='pics') vPics(); else if(h==='sources') vSources(); else vHome();
   const key=NAVN+'|'+h, y=back?(SCROLLMEM[key]||0):0;
